@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: pixel-gym
+    runtime: static
+    buildCommand: ""
+    staticPublishPath: .

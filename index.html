@@ -1,0 +1,1318 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Пиксельная качалка</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#e8e2d2; --surface:#f7f1de; --surface2:#efe6cd; --text:#1d2b3a; --dim:#5d6a72;
+  --border:#1d2b3a; --accent:#0e7c86; --amber:#f2b33d; --brick:#d95d43;
+}
+@media (prefers-color-scheme:dark){
+  :root{ --bg:#101820; --surface:#1d2b3a; --surface2:#24344a; --text:#f4ead8; --dim:#9db0bd; --border:#06090d; --accent:#14919b; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:none}
+.font-pixel{font-family:"Press Start 2P","Courier New",monospace;letter-spacing:.02em}
+.panel{background:var(--surface);border:3px solid var(--border);box-shadow:5px 5px 0 rgba(10,16,22,.35);border-radius:6px}
+.btn{border:3px solid var(--border);box-shadow:4px 4px 0 rgba(10,16,22,.4);border-radius:6px;transition:transform 60ms ease,box-shadow 60ms ease}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 rgba(10,16,22,.4)}
+.btn:disabled{opacity:.6;cursor:default}
+.input{background:var(--surface);border:3px solid var(--border);border-radius:6px;color:var(--text);font:inherit;padding:.5rem .75rem;width:100%}
+.wrap{max-width:64rem;margin:0 auto;padding:1rem 1rem 3rem}
+.wrap-narrow{max-width:48rem;margin:0 auto;padding:1.5rem 1rem 2.5rem}
+h1{font-size:1rem;line-height:1.7;margin:0}
+@media(min-width:640px){h1{font-size:1.125rem}}
+h2{font-size:.875rem;margin:0}
+.dim{color:var(--dim)} .small{font-size:.875rem} .tiny{font-size:.75rem}
+.layout{display:grid;gap:1.5rem}
+@media(min-width:1024px){.layout{grid-template-columns:400px 1fr}.sticky{position:sticky;top:1rem;align-self:start}}
+.col{display:grid;gap:1.5rem;align-content:start}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.between{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.char-bob{animation:bob 2.2s ease-in-out infinite;height:100%}
+@keyframes pump-pop{0%{transform:scale(1)}35%{transform:scale(1.07)}100%{transform:scale(1)}}
+.char-pump{animation:pump-pop 700ms ease;height:100%}
+@keyframes float-up{0%{opacity:0;transform:translateY(8px)}20%{opacity:1}100%{opacity:0;transform:translateY(-34px)}}
+.float-up{animation:float-up 1.8s ease forwards}
+@media(prefers-reduced-motion:reduce){.char-bob,.char-pump,.float-up{animation:none}}
+.scene{position:relative;overflow:hidden;padding:0}
+.scene-wall{position:absolute;left:0;right:0;top:0;height:72%}
+.scene-window{position:absolute;left:1rem;top:1rem;width:5rem;height:6rem;border:4px solid #0f1822;background:linear-gradient(180deg,#a8d8e8 0 55%,#5b8c5a 55% 100%)}
+.scene-poster{position:absolute;right:1rem;top:1rem;max-width:118px;transform:rotate(2deg);border:4px solid #0f1822;padding:.5rem;text-align:center;word-break:break-word}
+.scene-decor{position:absolute;bottom:64px;opacity:.9}
+.scene-floor{position:absolute;left:0;right:0;bottom:0;height:64px;border-top:4px solid #0f1822}
+.speech{position:relative;z-index:10;margin:1rem auto 0;width:92%;max-width:340px;border-radius:8px;border:3px solid #0f1822;background:#f7f1de;padding:.5rem .75rem;font-size:13.5px;font-weight:500;line-height:1.45;color:#1d2b3a;box-shadow:4px 4px 0 rgba(0,0,0,.35)}
+.speech:after{content:"";position:absolute;bottom:-11px;left:50%;width:1rem;height:1rem;transform:translateX(-50%) rotate(45deg);border-bottom:3px solid #0f1822;border-right:3px solid #0f1822;background:#f7f1de}
+.char-box{position:relative;z-index:10;margin:.25rem auto 0;height:300px;width:240px}
+.pump-label{position:absolute;right:0;top:4rem;font-size:11px;color:#f2b33d;text-shadow:2px 2px 0 #0f1822}
+.name-row{position:relative;z-index:10;display:flex;justify-content:center;gap:.5rem;padding-bottom:.75rem}
+.chip-name{border:3px solid #0f1822;background:#0e7c86;color:#fff;padding:.25rem .5rem;border-radius:4px;font-size:10px}
+.chip-size{border:3px solid #0f1822;background:#f7f1de;color:#1d2b3a;padding:.25rem .5rem;border-radius:4px;font-size:.75rem;font-weight:700}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem;text-align:center;margin-top:1rem}
+.chips .panel{padding:.75rem .5rem}
+.chips .num{font-size:.875rem}
+.chips .lbl{margin-top:.25rem;font-size:.75rem;color:var(--dim)}
+.notice{margin-top:.75rem;font-weight:600;color:var(--brick)}
+/* gym room */
+.room{position:relative;z-index:0;overflow:hidden;padding:0;margin-top:1rem}
+.room>svg.bg{position:absolute;inset:0;width:100%;height:100%}
+.machine,.decor-item{position:absolute;border-radius:6px}
+.machine{transform:translate(-50%,calc(-100% + 16px))}
+.decor-item{transform:translate(-50%,-100%)}
+.machine>button,.decor-item>button{display:block;width:100%;padding:0;border-radius:6px}
+.machine>button:focus-visible,.decor-item>button:focus-visible{outline:4px solid #f2b33d;outline-offset:2px}
+.machine .inner{display:block;transition:transform 150ms ease}
+.machine:not(.config) button:hover .inner{transform:translateY(-4px)}
+.machine:not(.config) button:active .inner{transform:scale(.95)}
+.machine .disabled-art{opacity:.35;filter:grayscale(1)}
+.machine svg,.decor-item svg{display:block;width:100%;height:auto;margin:0 auto;filter:drop-shadow(0 6px 0 rgba(0,0,0,.35))}
+.tag{display:block;width:fit-content;max-width:100%;margin:-4px auto 0;border:2px solid #0f1822;background:#f7f1de;padding:2px 4px;border-radius:4px;box-shadow:3px 3px 0 rgba(0,0,0,.35);text-align:center}
+.tag .t1{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;font-size:10px;font-weight:700;line-height:1.25;color:#1d2b3a}
+@media(min-width:640px){.tag .t1{font-size:12.5px}}
+.tag .dot{width:10px;height:10px;flex-shrink:0;border-radius:2px}
+.tag .t2{display:block;font-size:10px;font-weight:500;line-height:1.25;color:#5d6a72}
+.selected-outline{outline:3px dashed #f2b33d;outline-offset:3px}
+.draggable{cursor:grab;touch-action:none}
+.draggable:active{cursor:grabbing}
+.del-custom{position:absolute;right:-4px;top:-8px;z-index:10;background:var(--brick);color:#fff;padding:2px 8px;font-size:9px;min-height:2rem}
+.paint-overlay{position:absolute;left:5%;width:90%;top:30px;cursor:crosshair;touch-action:none;z-index:60;outline:3px dashed #f2b33d;outline-offset:-3px;
+  background-image:linear-gradient(to right,rgba(247,241,222,.25) 1px,transparent 1px),linear-gradient(to bottom,rgba(247,241,222,.25) 1px,transparent 1px);
+  background-size:calc(100%/36) calc(100%/18)}
+/* editor + forms */
+.editor{margin-top:1rem;display:grid;gap:1rem;padding:1rem}
+.tool-btn{padding:.5rem .75rem;font-size:13px;font-weight:700;background:var(--surface2)}
+.tool-btn.on{background:var(--amber);color:#1d2b3a}
+.swatch{width:36px;height:36px;min-height:36px;border-radius:4px;border:3px solid var(--border);padding:0}
+.swatch.on{border-color:var(--amber)}
+.decor-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:.5rem}
+.decor-pick{display:grid;justify-items:center;gap:4px;background:var(--surface2);padding:.5rem 4px}
+.decor-pick svg{height:40px;width:48px}
+.decor-pick span{font-size:11px;font-weight:600;line-height:1.2}
+.section{padding:1.25rem}
+.muscle{margin-top:1rem;display:grid;gap:1rem}
+.blocks{display:flex;gap:3px}
+.blocks span{height:1rem;width:.75rem;border-radius:2px;border:1px solid var(--border)}
+.bar{position:relative;height:1rem;flex:1;overflow:hidden;border-radius:4px;border:2px solid var(--border);background:var(--surface2)}
+.bar>div{height:100%}
+.badge{margin-left:.5rem;border-radius:4px;background:var(--brick);padding:2px 6px;font-size:11px;font-weight:700;color:#fff}
+.plan{margin-top:1.25rem;border:2px dashed var(--dim);border-radius:4px;padding:.75rem 1rem;font-size:.875rem;line-height:1.6}
+.protein-bar{margin-top:.75rem;height:1.5rem;overflow:hidden;border-radius:4px;border:3px solid var(--border);background:var(--surface2)}
+.protein-bar>div{height:100%;background:var(--amber);transition:width .3s ease}
+.hist-day{margin-top:1rem}
+.hist-list{list-style:none;margin:.375rem 0 0;padding:0;display:grid;gap:.375rem}
+.hist-list li{display:flex;align-items:center;gap:.5rem;border:2px solid var(--border);border-radius:4px;background:var(--surface2);padding:.5rem .75rem;font-size:.875rem}
+.hist-list .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.hist-del{padding:4px 6px;font-weight:700;color:var(--brick);min-height:2rem;min-width:2rem}
+.form-grid{display:grid;gap:1.25rem}
+@media(min-width:640px){.form-grid{grid-template-columns:180px 1fr}}
+.preview{margin:0 auto;height:14rem;width:11rem;border-radius:6px;border:3px solid var(--border);background:#24344a;padding:.5rem}
+.preview svg{width:100%;height:100%}
+.fields{display:grid;gap:1rem;align-content:start}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}
+.four{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem}
+label.f{display:grid;gap:4px;font-size:.875rem;font-weight:500}
+.pick{padding:.75rem;font-size:11px;background:var(--surface2)}
+.pick.on{background:var(--accent);color:#fff}
+.pick2{padding:.5rem;font-size:13px;font-weight:600;background:var(--surface2);line-height:1.25}
+.pick2.on{background:var(--amber);color:#1d2b3a}
+.big-btn{padding:.75rem 1rem;font-size:12px;background:var(--accent);color:#fff}
+input[type=range]{width:100%;accent-color:var(--accent);min-height:2rem}
+input[type=color]{height:36px;width:48px;cursor:pointer;border-radius:4px;border:3px solid var(--border);background:transparent;padding:0}
+.link-btn{padding:.5rem;font-size:.875rem;font-weight:600;color:var(--dim);text-decoration:underline;min-height:2rem}
+.stepper{display:grid;gap:4px}
+.stepper .ctl{display:flex;gap:.5rem}
+.stepper .ctl button{width:44px;flex:none;background:var(--surface2);font-size:.875rem}
+.stepper input{text-align:center;font-size:.875rem;min-width:0;flex:1}
+.sheet-backdrop{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.6)}
+@media(min-width:640px){.sheet-backdrop{align-items:center;padding:1rem}}
+.sheet{max-height:92dvh;width:100%;max-width:28rem;overflow-y:auto;padding:1.25rem;padding-bottom:max(1.25rem,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.last-note{margin-top:.75rem;border:2px dashed var(--dim);border-radius:4px;padding:.5rem .75rem;font-size:.875rem}
+.footer-note{margin-top:1.5rem;text-align:center;font-size:.8rem;color:var(--dim)}
+@media(min-width:640px){.custom-form{grid-template-columns:1fr auto auto!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+/* Пиксельная качалка — публичная копия для друзей.
+   Один статический файл: данные каждого хранятся в localStorage его браузера. */
+var GROUPS = ["chest","back","legs","shoulders","arms","glutes","core"];
+var GROUP_LABEL = {chest:"Грудь",back:"Спина",legs:"Ноги",shoulders:"Плечи",arms:"Руки",glutes:"Ягодицы",core:"Пресс"};
+var GROUP_COLOR = {chest:"#d95d43",back:"#0e7c86",legs:"#5b8c5a",shoulders:"#f2b33d",arms:"#c96f2e",glutes:"#7a6fb0",core:"#3e7cb1"};
+var PALETTE = {K:"#16202c",M:"#8fa3b8",D:"#4a5a6e",T:"#0e7c86",A:"#f2b33d",R:"#d95d43",W:"#f4ead8",G:"#5b8c5a",O:"#c96f2e",B:"#3e7cb1",L:"#7fc4d8",E:"#3a6e3a",S:"#e8d8a8",V:"#7a6fb0",Y:"#f7d154"};
+
+var MACHINES = [
+ {key:"bench",name:"Жим лёжа",group:"chest",secondary:[{group:"arms",weight:.4},{group:"shoulders",weight:.3}],art:["................",".RR..........RR.",".RR.KKKKKKKK.RR.",".KK..........KK.",".KK..........KK.",".KK.TTTTTTTT.KK.",".KKTTTTTTTTTTKK.",".KK..........KK.","....KK....KK....","....KK....KK....","..KKKKKKKKKKKK.."]},
+ {key:"lat",name:"Тяга верхнего блока",group:"back",secondary:[{group:"arms",weight:.4}],art:["...KKKKKKKKKK...","...K........K...","...K.KKKKKK.K...","...K...KK...K...","...K...KK...K...","...K........K.DD","...K..TTTT..K.DD","...K..TTTT..K.DD","...K........K.DD","...KKKKKKKKKK.DD","..KKKKKKKKKKKK.."]},
+ {key:"row",name:"Тяга нижнего блока",group:"back",secondary:[{group:"arms",weight:.3}],art:[".............DD.",".............DD.",".............DD.","....KK.......DD.","...K..K......DD.","..K....KKKKK.DD.",".K....TTTTTT.DD.","K.....TTTTTT.DD.","......KK..KK.DD.","......KK..KK....","..KKKKKKKKKKKK.."]},
+ {key:"legpress",name:"Жим ногами",group:"legs",secondary:[{group:"glutes",weight:.5}],art:["..KKKKKK........","..KRRRRK........","..KRRRRK..KK....","..KKKKKK.K..K...","....KK..K....K..",".....KKK.....K..","......KKTTTTTK..",".......KTTTTTK..",".......KK..KK...",".......KK..KK...","..KKKKKKKKKKKK.."]},
+ {key:"squat",name:"Присед со штангой",group:"legs",secondary:[{group:"glutes",weight:.6},{group:"core",weight:.3}],art:[".RR..........RR.",".RR.KKKKKKKK.RR.",".KK..........KK.",".KK..........KK.",".KK..........KK.",".KK..........KK.",".KK..........KK.",".KK..AAAAAA..KK.",".KK..AAAAAA..KK.",".KK..........KK.","..KKKKKKKKKKKK.."]},
+ {key:"shoulder",name:"Жим над головой",group:"shoulders",secondary:[{group:"arms",weight:.4}],art:["..KK........KK..","..K.KK....KK.K..","..K..KKKKKK..K..","..K..........K..","..KK........KK..","...K..TTTT..K...","...K..TTTT..K...","...K..TTTT..K...","...K........K...","...KKKKKKKKKK...","..KKKKKKKKKKKK.."]},
+ {key:"dumbbells",name:"Гантели на бицепс",group:"arms",secondary:[{group:"shoulders",weight:.2}],art:["................",".KKK......KKK...",".KAK......KAK...",".KKK..KK..KKK...","..K..KAAK..K....","..K..KAAK..K....",".KKK..KK..KKK...",".KAK......KAK...",".KKK......KKK...","....KKKKKKKK....","..KKKKKKKKKKKK.."]},
+ {key:"crossover",name:"Кроссовер",group:"chest",secondary:[{group:"shoulders",weight:.3},{group:"arms",weight:.2}],art:[".DD..........DD.",".DD..........DD.",".DD.K......K.DD.",".DD..K....K..DD.",".DD...KKKK...DD.",".DD....KK....DD.",".DD..........DD.",".DD..........DD.",".DD..........DD.",".DD..........DD.","..KKKKKKKKKKKK.."]},
+ {key:"hipthrust",name:"Ягодичный мост",group:"glutes",secondary:[{group:"legs",weight:.4}],art:["................","................","..TTTT..........","..TTTT..........","..TTTT..RRRRRR..","..TTTT.KKKKKKKK.","..KKKK..RRRRRR..","....KK..........","....KK....KK....","....KK....KK....","..KKKKKKKKKKKK.."]},
+ {key:"legext",name:"Разгибание ног",group:"legs",secondary:[],art:["....KK..........","....K.K.........","....K..K........","....K...K.......","....KTTTTK......","....KTTTT.KK....","....K.....AAK...","....K......K....","....KKKKKKKK....","....KK....KK....","..KKKKKKKKKKKK.."]},
+ {key:"abs",name:"Скамья для пресса",group:"core",secondary:[],art:["................","..............KK","............KKK.","..........KK....","........KK......","......KK........","....KK..........","..KKK...........",".KKKKK....KK....",".KK.KK....KK....","..KKKKKKKKKKKK.."]},
+ {key:"pullup",name:"Турник",group:"back",secondary:[{group:"arms",weight:.5},{group:"core",weight:.3}],art:["..KKKKKKKKKKKK..","..K..........K..","..K...K..K...K..","..K...K..K...K..","..K....KK....K..","..K..........K..","..K..........K..","..K..........K..","..K..........K..","..K..........K..","..KKKKKKKKKKKK.."]}
+];
+var CUSTOM_ART = ["................","....KKKKKKKK....","...KAAAAAAAAK...","...KAKKKKKKAK...","...KAK....KAK...","...KAK....KAK...","...KAKKKKKKAK...","...KAAAAAAAAK...","....KKKKKKKK....","......KKKK......","..KKKKKKKKKKKK.."];
+
+var DEFAULT_DESIGN = {wall:"#2e435e",floor:"#a06c36",posterColor:"#f2b33d",posterText:"КАЧАЙСЯ!",
+  showWindow:true,showMirror:true,showClock:true,showPoster:true,showLamps:true,positions:{},decor:[],painting:{}};
+var WALL_COLORS = ["#2e435e","#1d2b3a","#274156","#3a5a4a","#5e3a4a","#6e5636","#7a8a99","#e8dcc0"];
+var FLOOR_COLORS = ["#a06c36","#6e4a2a","#8a8f96","#3e6e5a","#365a7a","#7a3b2e","#2e2e36","#c9b18a"];
+var POSTER_COLORS = ["#f2b33d","#d95d43","#0e7c86","#f7f1de","#7a6fb0","#5b8c5a"];
+var PAINT_COLORS = ["#f2b33d","#d95d43","#0e7c86","#5b8c5a","#3e7cb1","#7a6fb0","#f7f1de","#16202c","#c96f2e","#7fc4d8"];
+var PAINT_COLS = 36, PAINT_ROWS = 18;
+
+var DECOR_KINDS = [
+ {kind:"plant",label:"Растение",widthPct:11,art:[".....GG.....","..G.GEEG.G..","...GEEEG....",".G.EEEEE.G..","..GEEKEEG...","...EEKEE....","....KKK.....","...KKKKK....","..OOOOOOO...","..OWOOOOW...","...OOOOO....","....OOO....."]},
+ {kind:"kettlebell",label:"Гиря",widthPct:9,art:["...KKKK...","..K....K..","..K....K..",".KKKKKKKK.","KDDDDDDDDK","KDDWWDDDDK","KDDDDDDDDK","KDDDDDDDDK",".KKKKKKKK."]},
+ {kind:"dumbbell",label:"Гантель",widthPct:12,art:[".KK......KK.","KAAK....KAAK","KAAK.KK.KAAK","KAAKKKKKKAAK","KAAK.KK.KAAK","KAAK....KAAK",".KK......KK."]},
+ {kind:"trophy",label:"Кубок",widthPct:10,art:[".KKKKKKKK.","KYYYYYYYYK","YKYWWYYYYKY","YKYYYYYYKY",".KYYYYYYK.","..KYYYYK..","...KYYK...","...KYYK...","..KKKKKK..",".KKKKKKKK."]},
+ {kind:"speaker",label:"Колонка",widthPct:10,art:[".KKKKKKKK.",".KDDDDDDK.",".KDLLLLDK.",".KDLKKLDK.",".KDLLLLDK.",".KDLLLLDK.",".KDDDDDDK.",".KDAAAADK.",".KDAKKADK.",".KDAAAADK.",".KKKKKKKK."]},
+ {kind:"bottle",label:"Бутылка воды",widthPct:7,art:["...KK...","...TT...","..KTTK..",".KLLLLK.",".KLWWLK.",".KLLLLK.",".KLLLLK.",".KLLLLK.",".KKKKKK."]},
+ {kind:"cat",label:"Котик",widthPct:11,art:[".KK......KK.",".KMMK..KMMK.",".KMMMMMMMMK.",".KMKKMMKKMK.",".KMMMMMMMMK.","..KMMKKMMK..","...MMMMMM...","..MMMMMMMM..",".MMMMMMMMMMK",".MMMMMMMMM.K","..KKK..KKK.."]},
+ {kind:"egg",label:"Яйцо дракона",widthPct:10,art:["....KKK...","..KKGGGKK.",".KGGSGGGGK",".KGSGGSGGK","KGGGGGGSGK","KGSGGGGGGK","KGGGSGGGGK",".KGGGGGGK.","..KKKKKK..",".SSSSSSSS."]},
+ {kind:"bench",label:"Скамейка",widthPct:15,art:["................",".KKKKKKKKKKKKKK.",".KOOOOOOOOOOOOK.",".KKKKKKKKKKKKKK.","..KK........KK..","..KK........KK..",".KKKK......KKKK."]},
+ {kind:"neon",label:"Неон-сердце",widthPct:11,art:[".KKK....KKK.","KRRRK..KRRRK","KRWRRKKRRRRK","KRRRRRRRRRRK",".KRRRRRRRRK.","..KRRRRRRK..","...KRRRRK...","....KRRK....",".....KK....."]}
+];
+function decorKind(kind){ for(var i=0;i<DECOR_KINDS.length;i++) if(DECOR_KINDS[i].kind===kind) return DECOR_KINDS[i]; return DECOR_KINDS[0]; }
+
+var SKINS = ["#f7d7b5","#f2c49b","#d99e6a","#a96b3f","#6f4426"];
+var HAIRS = ["#2b1d12","#4a3220","#8a5a2b","#d9b36a","#c9c9c9","#7a3b2e"];
+var HAIR_LENGTHS = [{value:0,label:"Короткие"},{value:1,label:"До плеч"},{value:2,label:"Длинные"},{value:3,label:"До пояса"}];
+var ZERO_LEVELS = {chest:0,back:0,legs:0,shoulders:0,arms:0,glutes:0,core:0};
+
+/* ---------- helpers ---------- */
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function todayStr(){var d=new Date(),p=function(n){return String(n).padStart(2,"0");};return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());}
+function dayMs(s){return new Date(s+"T00:00:00").getTime();}
+function daysAgo(date,today){return Math.round((dayMs(today)-dayMs(date))/86400000);}
+function fmtDate(s){return new Date(s+"T00:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"long"});}
+function plural(n,forms){var m10=n%10,m100=n%100;if(m10===1&&m100!==11)return forms[0];if(m10>=2&&m10<=4&&(m100<12||m100>14))return forms[1];return forms[2];}
+function shade(hex,f){var n=parseInt(String(hex).slice(1),16);if(isNaN(n))return hex;
+  var r=Math.min(255,Math.max(0,Math.round(((n>>16)&255)*f))),g=Math.min(255,Math.max(0,Math.round(((n>>8)&255)*f))),b=Math.min(255,Math.max(0,Math.round((n&255)*f)));
+  return "rgb("+r+","+g+","+b+")";}
+function pixelArt(art,label){
+  var h=art.length,w=0,i;for(i=0;i<art.length;i++)w=Math.max(w,art[i].length);
+  var out='<svg viewBox="0 0 '+w+" "+h+'" role="img" aria-label="'+esc(label||"")+'" shape-rendering="crispEdges">';
+  art.forEach(function(row,y){var x=0;while(x<row.length){var ch=row[x];
+    if(ch==="."||!PALETTE[ch]){x++;continue;}
+    var len=1;while(x+len<row.length&&row[x+len]===ch)len++;
+    out+='<rect x="'+x+'" y="'+y+'" width="'+len+'" height="1.02" fill="'+PALETTE[ch]+'"/>';x+=len;}});
+  return out+"</svg>";
+}
+
+/* ---------- character ---------- */
+function buildFromBmi(bmi){var raw=bmi>=22?(bmi-22)/9:(bmi-22)/6;return Math.min(1,Math.max(-1,raw));}
+function bmiOf(weightKg,heightCm){var h=Math.min(230,Math.max(100,heightCm||170))/100;var w=Math.min(250,Math.max(30,weightKg||60));return w/(h*h);}
+function bellyFromBmi(bmi){return Math.min(1,Math.max(0,(bmi-23)/12))*0.45;}
+
+function characterSVG(p){
+  var cx=70, deflate=1-p.belly*0.35;
+  function L(g){return p.levels[g]*deflate;}
+  var fat=Math.max(0,p.build), thin=Math.max(0,-p.build);
+  var torsoW=38+L("chest")*2.4+L("back")*0.9+fat*11-thin*7;
+  var waistW=30+L("core")*0.7+p.belly*18+fat*15-thin*8;
+  var delt=11+L("shoulders")*1.7+fat*2-thin*1.5;
+  var armW=9+L("arms")*1.8+fat*3.5-thin*2;
+  var thighW=12+L("legs")*1.7+fat*5-thin*3;
+  var hipW=36+L("glutes")*1.9+p.belly*6+fat*11-thin*6;
+  var neckW=11+(L("back")+L("shoulders"))*0.55+fat*3-thin*2;
+  var headW=32+p.belly*4+fat*4-thin*2;
+  var hl=Math.min(3,Math.max(0,Math.round(p.hairLength)));
+  var strandLen=[16,46,72,100][hl], strandW=6+hl*1.6;
+  var headX0=cx-headW/2, skinDark=shade(p.skin,0.82);
+  var topColor=p.sex==="girl"?"#d95d43":"#0e7c86", topDark=shade(topColor,0.78);
+  var bottomColor=p.sex==="girl"?"#5b7a99":"#46586e";
+  function glow(g){return p.pumpGroup===g?"#f2b33d":null;}
+  var parts=[];
+  function R(x,y,w,h,fill,stroke){
+    parts.push('<rect x="'+Math.round(x)+'" y="'+Math.round(y)+'" width="'+Math.round(w)+'" height="'+Math.round(h)+'" fill="'+fill+'"'+(stroke?' stroke="'+stroke+'" stroke-width="2.5"':"")+'/>');
+  }
+  var legGap=3, thighY=112, thighH=30, calfY=142, calfH=18, side, lx;
+  [-1,1].forEach(function(side){
+    lx=side<0?cx-legGap/2-thighW:cx+legGap/2;
+    var legFill=p.sex==="girl"?bottomColor:p.skin;
+    R(lx,thighY,thighW,thighH,legFill,glow("legs"));
+    if(p.sex==="girl")R(side<0?lx:lx+thighW-3,thighY,3,thighH+calfH,"#f2b33d");
+    if(p.sex==="boy"&&L("legs")>2.5)R(lx+thighW/2-1,thighY+4,2,thighH-10,skinDark);
+    var calfW=thighW*(0.62+Math.min(0.3,L("legs")*0.035));
+    R(lx+(thighW-calfW)/2,calfY,calfW,calfH,legFill);
+    R(lx-2,calfY+calfH,thighW+2,7,"#d95d43");
+    R(lx-2,calfY+calfH+5,thighW+2,2,"#f4ead8");
+  });
+  R(cx-hipW/2,96,hipW,20,bottomColor,glow("glutes"));
+  if(p.sex==="boy")R(cx-hipW/2,96,hipW,5,shade(bottomColor,0.75));
+  if(hl>=1)R(headX0-strandW+2,4,headW+strandW*2-4,strandLen*0.82,shade(p.hair,0.8));
+  [-1,1].forEach(function(side){
+    var shoulderX=cx+side*(torsoW/2)-(side<0?delt-4:-4);
+    R(shoulderX,50,delt,delt*0.95,p.skin,glow("shoulders"));
+    R(shoulderX,50,delt,6,topColor);
+    var armX=side<0?shoulderX+1:shoulderX+delt-armW-1;
+    R(armX,50+delt*0.8,armW,26,p.skin,glow("arms"));
+    if(L("arms")>2){var bulge=Math.min(7,L("arms")*0.8);R(side<0?armX-bulge+2:armX+armW-2,58,bulge,13,p.skin);}
+    var foreW=armW*0.78, foreX=armX+(armW-foreW)/2+side;
+    R(foreX,50+delt*0.8+26,foreW,20,p.skin);
+    R(foreX-1,50+delt*0.8+46,foreW+2,8,skinDark);
+  });
+  R(cx-neckW/2,40,neckW,14,skinDark);
+  R(cx-torsoW/2+4,48,torsoW-8,7,p.skin,glow("back"));
+  var torsoTop=52, torsoBottom=p.sex==="girl"?82:98, rows=6, i;
+  for(i=0;i<rows;i++){
+    var t=i/(rows-1), w=torsoW+(waistW-torsoW)*t;
+    var y=torsoTop+((torsoBottom-torsoTop)/rows)*i;
+    R(cx-w/2,y,w,(torsoBottom-torsoTop)/rows+1,topColor,i===1?glow("chest"):null);
+  }
+  if(L("chest")>2.2){R(cx-torsoW/2+5,66,torsoW/2-7,3,topDark);R(cx+2,66,torsoW/2-7,3,topDark);}
+  if(p.sex==="girl")R(cx-waistW/2,82,waistW,15,p.skin,glow("core"));
+  if(L("core")>2.5&&p.belly<0.45){
+    var ay=p.sex==="girl"?84:76;
+    for(i=0;i<3;i++){R(cx-9,ay+i*6,7,4,p.sex==="girl"?skinDark:topDark);R(cx+2,ay+i*6,7,4,p.sex==="girl"?skinDark:topDark);}
+  }
+  if(p.belly>0.12){
+    var bw=waistW*0.72+p.belly*20, bellyFill=p.sex==="girl"?p.skin:shade(topColor,1.18);
+    R(cx-bw/2+3,76,bw-6,8,bellyFill,glow("core"));
+    R(cx-bw/2,83,bw,12,bellyFill);
+    R(cx-bw/2+4,94,bw-8,6,bellyFill);
+    if(p.belly>0.45)R(cx-2,88,4,4,skinDark);
+  }
+  var headX=headX0, headY=6, headH=36;
+  R(headX,headY,headW,headH,p.skin);
+  R(headX+3,headY+headH-4,headW-6,4,p.skin);
+  R(headX-strandW+2,headY+2,strandW,strandLen,p.hair);
+  R(headX+headW-2,headY+2,strandW,strandLen,p.hair);
+  if(hl>=2){R(headX-strandW+4,headY+2+strandLen,strandW-3,6,p.hair);R(headX+headW,headY+2+strandLen,strandW-3,6,p.hair);}
+  R(headX-2-hl,headY-3-hl,headW+4+hl*2,11+hl,p.hair);
+  if(p.sex==="girl"&&hl>=1)R(cx-3,headY-9-hl,7,7,"#f2b33d");
+  var eyeY=headY+18;
+  if(p.mood==="pumped"||p.mood==="happy"){
+    R(cx-11,eyeY,6,3,"#16202c");R(cx+5,eyeY,6,3,"#16202c");
+    R(cx-6,headY+27,12,3,"#16202c");R(cx-8,headY+25,3,3,"#16202c");R(cx+5,headY+25,3,3,"#16202c");
+  }else if(p.mood==="sad"){
+    R(cx-11,eyeY+1,6,4,"#16202c");R(cx+5,eyeY+1,6,4,"#16202c");
+    R(cx-12,eyeY-5,7,3,p.hair);R(cx+5,eyeY-5,7,3,p.hair);
+    R(cx-5,headY+29,10,3,"#16202c");R(cx-7,headY+30,3,3,"#16202c");R(cx+4,headY+30,3,3,"#16202c");
+  }else{
+    R(cx-11,eyeY,6,5,"#16202c");R(cx+5,eyeY,6,5,"#16202c");R(cx-5,headY+28,10,3,"#16202c");
+  }
+  if(p.belly>0.4||fat>0.45){R(headX+1,headY+23,7,5,shade(p.skin,0.9));R(headX+headW-8,headY+23,7,5,shade(p.skin,0.9));}
+  if(p.mood==="pumped"){R(headX+headW+3,headY+10,4,7,"#7fc4d8");R(headX-8,headY+16,4,7,"#7fc4d8");}
+  return '<svg viewBox="0 0 140 172" style="width:100%;height:100%" role="img" aria-label="Пиксельный чувачок" shape-rendering="crispEdges">'
+    +'<ellipse cx="'+cx+'" cy="168" rx="'+(34+p.belly*6+fat*8-thin*5)+'" ry="4" fill="rgba(0,0,0,0.3)"/>'
+    +parts.join("")+"</svg>";
+}
+
+/* ---------- stats ---------- */
+function computeStats(profile,workouts,today){
+  var score={},lifetime={},weeklySets={},lastAgo={};
+  GROUPS.forEach(function(g){score[g]=0;lifetime[g]=0;weeklySets[g]=0;lastAgo[g]=null;});
+  var weekDays={},allDays={},lastDate=null;
+  function add(g,sets,age){
+    if(GROUPS.indexOf(g)<0)return;
+    score[g]+=sets*Math.exp(-Math.max(0,age)/24);
+    lifetime[g]+=sets;
+    if(age<7&&age>=0)weeklySets[g]+=sets;
+    if(lastAgo[g]===null||age<lastAgo[g])lastAgo[g]=age;
+  }
+  workouts.forEach(function(w){
+    var age=daysAgo(w.date,today);
+    allDays[w.date]=1;
+    if(age<7&&age>=0)weekDays[w.date]=1;
+    if(!lastDate||w.date>lastDate)lastDate=w.date;
+    add(w.muscleGroup,w.sets,age);
+    (w.secondaryGroups||[]).forEach(function(s){add(s.group,w.sets*s.weight,age);});
+  });
+  var levels={};
+  GROUPS.forEach(function(g){levels[g]=Math.min(10,10*(1-Math.exp(-(score[g]+lifetime[g]*0.12)/42)));});
+  var refDate=lastDate||String(profile.createdAt||today).slice(0,10);
+  var daysIdle=Math.max(0,daysAgo(refDate,today));
+  var bmi=bmiOf(profile.weightKg,profile.heightCm);
+  var bmiBelly=bellyFromBmi(bmi);
+  var idleBelly=Math.min(1,Math.max(0,(daysIdle-2)/10))*0.85;
+  var proteinPerKg=profile.goal==="gain"?2.0:profile.goal==="lose"?2.2:1.6;
+  return {levels:levels,weeklySets:weeklySets,lastAgo:lastAgo,daysIdle:daysIdle,
+    belly:Math.min(1,bmiBelly+idleBelly*(1-bmiBelly)),build:buildFromBmi(bmi),bmi:bmi,
+    proteinTarget:Math.round(profile.weightKg*proteinPerKg),proteinPerKg:proteinPerKg,
+    trainingsWeek:Object.keys(weekDays).length,totalTrainings:Object.keys(allDays).length,
+    trainedToday:lastDate===today};
+}
+
+/* ---------- storage (localStorage of this browser) ---------- */
+var LS_KEY="pixel-gym-v1";
+var store={profile:null,workouts:[],customExercises:[],disabledMachines:[],proteinLogs:{},design:null,nextId:1};
+function loadStore(){
+  try{
+    var raw=window.localStorage.getItem(LS_KEY);
+    if(raw){var parsed=JSON.parse(raw);if(parsed&&typeof parsed==="object")store=Object.assign(store,parsed);}
+  }catch(e){/* private mode etc: keep in-memory */}
+  if(!Array.isArray(store.workouts))store.workouts=[];
+  if(!Array.isArray(store.customExercises))store.customExercises=[];
+  if(!Array.isArray(store.disabledMachines))store.disabledMachines=[];
+  if(!store.proteinLogs||typeof store.proteinLogs!=="object")store.proteinLogs={};
+  if(!store.nextId)store.nextId=1;
+}
+function saveStore(){
+  try{window.localStorage.setItem(LS_KEY,JSON.stringify(store));}catch(e){}
+}
+function design(){
+  var d=store.design;
+  if(!d)return JSON.parse(JSON.stringify(DEFAULT_DESIGN));
+  var out=Object.assign(JSON.parse(JSON.stringify(DEFAULT_DESIGN)),d);
+  out.positions=d.positions||{};out.decor=d.decor||[];out.painting=d.painting||{};
+  return out;
+}
+function allMachines(){
+  var customs=store.customExercises.map(function(c){
+    return {key:"custom-"+c.id,name:c.name,group:GROUPS.indexOf(c.muscleGroup)>=0?c.muscleGroup:"chest",
+      secondary:[],art:CUSTOM_ART,customId:c.id};
+  });
+  return MACHINES.concat(customs);
+}
+function lastByMachine(){
+  var map={};
+  store.workouts.forEach(function(w){if(!map[w.machineKey])map[w.machineKey]=w;});
+  return map;
+}
+
+/* ---------- UI state ---------- */
+var ui={configMode:false,editorTool:"move",selection:null,editProfile:false,notice:"",
+  pump:null,selected:null,logDraft:null,draft:null,draftErr:"",
+  paintColor:"#f2b33d",paintEraser:false,brushSize:1,confirmReset:false,confirmClearPaint:false,
+  customName:"",customGroup:"chest",proteinInput:""};
+var today=todayStr();
+
+function hairPicker(value,action){
+  return '<div style="display:grid;gap:6px"><span class="small" style="font-weight:500">Длина волос</span>'
+    +'<div class="four" role="group" aria-label="Длина волос">'
+    +HAIR_LENGTHS.map(function(h){
+      return '<button type="button" class="btn pick2'+(value===h.value?" on":"")+'" data-action="'+action+'" data-value="'+h.value+'"'
+        +' aria-label="Длина волос: '+h.label.toLowerCase()+'" aria-pressed="'+(value===h.value)+'">'+h.label+"</button>";
+    }).join("")+"</div></div>";
+}
+
+function profileFormHTML(d,submitLabel){
+  var bmi=bmiOf(d.weightKg,d.heightCm);
+  var perKg=d.goal==="gain"?2.0:d.goal==="lose"?2.2:1.6;
+  var protein=Math.round(Math.min(250,Math.max(30,d.weightKg||60))*perKg);
+  function swatches(list,cur,kind,label){
+    return list.map(function(c){
+      return '<button type="button" class="swatch'+(cur===c?" on":"")+'" style="background:'+c+'" data-action="draft-color" data-kind="'+kind+'" data-value="'+c+'"'
+        +' aria-label="'+label+" "+c+'" aria-pressed="'+(cur===c)+'"></button>';
+    }).join("");
+  }
+  return '<div class="form-grid">'
+    +'<div class="preview" id="draftPreview">'+characterSVG({sex:d.sex,skin:d.skin,hair:d.hair,hairLength:d.hairLength,
+        levels:ZERO_LEVELS,belly:bellyFromBmi(bmi),build:buildFromBmi(bmi),mood:"ok",pumpGroup:null})+"</div>"
+    +'<div class="fields">'
+    +'<div class="two" role="group" aria-label="Пол персонажа">'
+    +["boy","girl"].map(function(s){
+        return '<button type="button" class="btn pick font-pixel'+(d.sex===s?" on":"")+'" data-action="draft-sex" data-value="'+s+'" aria-pressed="'+(d.sex===s)+'">'
+          +(s==="boy"?"МАЛЬЧИК":"ДЕВОЧКА")+"</button>";}).join("")
+    +"</div>"
+    +'<label class="f">Имя чувачка<input class="input" id="draftName" aria-label="Имя чувачка" maxlength="24" value="'+esc(d.name)+'" placeholder="Например, Качок"></label>'
+    +'<div class="two">'
+    +'<label class="f">Рост, см<input class="input" id="draftHeight" aria-label="Рост в сантиметрах" type="number" inputmode="numeric" min="100" max="230" value="'+esc(d.heightCm)+'"></label>'
+    +'<label class="f">Вес, кг<input class="input" id="draftWeight" aria-label="Вес в килограммах" type="number" inputmode="decimal" min="30" max="250" step="0.5" value="'+esc(d.weightKg)+'"></label>'
+    +"</div>"
+    +'<div><input type="range" id="draftWeightRange" aria-label="Вес ползунком, килограммы" min="35" max="130" step="0.5" value="'+Math.min(130,Math.max(35,d.weightKg||35))+'">'
+    +'<p class="dim" style="font-size:13px;margin:4px 0 0">Двигай вес — чувачок сразу толстеет или худеет. Норма белка при этом весе: <b style="color:var(--text)">≈<span id="draftProtein">'+protein+"</span> г/день</b>.</p></div>"
+    +'<div class="three" role="group" aria-label="Цель">'
+    +[["gain","Набрать мышцы"],["maintain","Держать форму"],["lose","Сжечь жир"]].map(function(pair){
+        return '<button type="button" class="btn pick2'+(d.goal===pair[0]?" on":"")+'" data-action="draft-goal" data-value="'+pair[0]+'" aria-pressed="'+(d.goal===pair[0])+'">'+pair[1]+"</button>";}).join("")
+    +"</div>"
+    +'<div class="row" style="gap:24px">'
+    +'<div class="row"><span class="small" style="font-weight:500">Кожа</span>'+swatches(SKINS,d.skin,"skin","Цвет кожи")+"</div>"
+    +'<div class="row"><span class="small" style="font-weight:500">Цвет волос</span>'+swatches(HAIRS,d.hair,"hair","Цвет волос")+"</div>"
+    +"</div>"
+    +hairPicker(d.hairLength,"draft-hair-length")
+    +(ui.draftErr?'<p role="alert" class="small" style="font-weight:600;color:var(--brick);margin:0">'+esc(ui.draftErr)+"</p>":"")
+    +'<button type="button" class="btn big-btn font-pixel" data-action="draft-save">'+submitLabel+"</button>"
+    +"</div></div>";
+}
+function refreshDraftPreview(){
+  var d=ui.draft;if(!d)return;
+  var bmi=bmiOf(d.weightKg,d.heightCm);
+  var box=document.getElementById("draftPreview");
+  if(box)box.innerHTML=characterSVG({sex:d.sex,skin:d.skin,hair:d.hair,hairLength:d.hairLength,
+    levels:ZERO_LEVELS,belly:bellyFromBmi(bmi),build:buildFromBmi(bmi),mood:"ok",pumpGroup:null});
+  var perKg=d.goal==="gain"?2.0:d.goal==="lose"?2.2:1.6;
+  var el=document.getElementById("draftProtein");
+  if(el)el.textContent=Math.round(Math.min(250,Math.max(30,d.weightKg||60))*perKg);
+}
+
+/* ---------- gym room ---------- */
+var GYM_SHORT={lat:"Тяга сверху",row:"Тяга снизу",squat:"Присед",shoulder:"Жим вверх",dumbbells:"Гантели",
+  hipthrust:"Ягодичный мост",legext:"Разгибание ног",abs:"Пресс-скамья"};
+var GYM_ORDER=["pullup","lat","crossover","squat","bench","row","shoulder","legpress","dumbbells","hipthrust","legext","abs"];
+function gymSlot(index){
+  var row=Math.floor(index/4),col=index%4;
+  var centers=[[15,38,62,85],[12.5,37,63,87.5],[14,38,62,86],[12.5,37,63,87.5]];
+  var widths=[20,23,26,28];
+  var r=Math.min(row,3);
+  return {cx:centers[r][col],floorY:228+row*142,widthPct:widths[r],row:row};
+}
+function placedMachines(machines){
+  return machines.map(function(m){
+      var order=GYM_ORDER.indexOf(m.key);
+      return {m:m,index:order>=0?order:GYM_ORDER.length+(m.customId||0)};
+    }).sort(function(a,b){return a.index-b.index;})
+    .map(function(p,i){return {m:p.m,slot:gymSlot(i)};});
+}
+function sceneHeight(shown){
+  var rows=1;
+  shown.forEach(function(p){rows=Math.max(rows,p.slot.row+1);});
+  return 228+(rows-1)*142+96;
+}
+function gymRoomHTML(){
+  var d=design(), machines=allMachines(), placed=placedMachines(machines);
+  var shown=placed.filter(function(p){return ui.configMode||store.disabledMachines.indexOf(p.m.key)<0;});
+  var sceneH=sceneHeight(shown), wallY=215, W=800;
+  var last=lastByMachine();
+  function posOf(m,slot){return d.positions[m.key]||{x:slot.cx,y:slot.floorY,scale:1};}
+  var canDrag=ui.configMode&&ui.editorTool==="move";
+  var s="";
+  s+='<div class="panel room" id="gymRoom" style="height:'+sceneH+'px;background:'+shade(d.wall,0.55)+'" role="group" aria-label="Комната зала с тренажёрами">';
+  s+='<svg class="bg" viewBox="0 0 '+W+" "+sceneH+'" preserveAspectRatio="none" aria-hidden="true"><defs>'
+    +'<linearGradient id="gymSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8d8e8"/><stop offset="0.6" stop-color="#7fc4d8"/><stop offset="1" stop-color="#5b8c5a"/></linearGradient>'
+    +'<linearGradient id="gymMirror" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b9d9e2"/><stop offset="0.5" stop-color="#7fa8b8"/><stop offset="1" stop-color="#a8c8d4"/></linearGradient></defs>';
+  s+='<polygon points="0,0 '+W+',0 '+(W-40)+',30 40,30" fill="'+shade(d.wall,0.45)+'"/>';
+  s+='<polygon points="0,0 40,30 40,'+wallY+" 0,"+sceneH+'" fill="'+shade(d.wall,0.78)+'"/>';
+  s+='<polygon points="'+W+",0 "+(W-40)+",30 "+(W-40)+","+wallY+" "+W+","+sceneH+'" fill="'+shade(d.wall,0.65)+'"/>';
+  s+='<rect x="40" y="30" width="'+(W-80)+'" height="'+(wallY-30)+'" fill="'+d.wall+'"/>';
+  [140,240,340,440,540,640].forEach(function(x){
+    s+='<line x1="'+x+'" y1="30" x2="'+x+'" y2="'+wallY+'" stroke="'+shade(d.wall,0.82)+'" stroke-width="3"/>';
+  });
+  s+='<g id="paintLayer">';
+  Object.keys(d.painting).forEach(function(idx){
+    var i=Number(idx),col=i%PAINT_COLS,row=Math.floor(i/PAINT_COLS);
+    if(row>=PAINT_ROWS)return;
+    s+='<rect id="paint-'+i+'" x="'+(40+col*((W-80)/PAINT_COLS))+'" y="'+(30+row*((wallY-30)/PAINT_ROWS))
+      +'" width="'+((W-80)/PAINT_COLS+0.5)+'" height="'+((wallY-30)/PAINT_ROWS+0.5)+'" fill="'+d.painting[idx]+'"/>';
+  });
+  s+="</g>";
+  if(d.showWindow){
+    s+='<g><rect x="58" y="48" width="118" height="104" fill="url(#gymSky)" stroke="#0f1822" stroke-width="7"/>'
+      +'<circle cx="140" cy="76" r="15" fill="#f2b33d"/>'
+      +'<polygon points="58,152 104,112 140,136 176,116 176,152" fill="#4a7a4a"/>'
+      +'<line x1="117" y1="48" x2="117" y2="152" stroke="#0f1822" stroke-width="5"/>'
+      +'<line x1="58" y1="100" x2="176" y2="100" stroke="#0f1822" stroke-width="5"/></g>';
+  }
+  if(d.showMirror){
+    s+='<g><rect x="292" y="44" width="216" height="118" fill="url(#gymMirror)" opacity="0.75" stroke="#0f1822" stroke-width="7"/>'
+      +'<polygon points="330,162 410,44 452,44 372,162" fill="#ffffff" opacity="0.18"/>'
+      +'<polygon points="452,162 512,44 532,44 472,162" fill="#ffffff" opacity="0.12"/>'
+      +'<rect x="318" y="62" width="52" height="64" fill="#a8d8e8" opacity="0.35"/>'
+      +'<line x1="292" y1="128" x2="508" y2="128" stroke="#ffffff" stroke-width="3" opacity="0.25"/></g>';
+  }
+  if(d.showClock){
+    s+='<g><circle cx="566" cy="72" r="24" fill="#f7f1de" stroke="#0f1822" stroke-width="6"/>'
+      +'<line x1="566" y1="72" x2="566" y2="56" stroke="#1d2b3a" stroke-width="5"/>'
+      +'<line x1="566" y1="72" x2="579" y2="79" stroke="#1d2b3a" stroke-width="5"/></g>';
+  }
+  var words=String(d.posterText||"").trim().split(/\s+/).filter(Boolean);
+  var lines=words.length<=1?words:[words.slice(0,Math.ceil(words.length/2)).join(" "),words.slice(Math.ceil(words.length/2)).join(" ")];
+  if(d.showPoster&&lines.length){
+    var n=parseInt(d.posterColor.slice(1),16);
+    var lum=0.299*((n>>16)&255)+0.587*((n>>8)&255)+0.114*(n&255);
+    var ink=lum>140?"#1d2b3a":"#f7f1de";
+    s+='<g transform="rotate(2 688 84)"><rect x="634" y="48" width="108" height="72" fill="'+d.posterColor+'" stroke="#0f1822" stroke-width="6"/>';
+    lines.forEach(function(line,i){
+      s+='<text x="688" y="'+(lines.length===1?92:80+i*24)+'" text-anchor="middle" font-size="'+(line.length>7?12:16)
+        +'" font-weight="bold" fill="'+ink+'" style="font-family:\'Press Start 2P\',monospace">'+esc(line.toUpperCase())+"</text>";
+    });
+    s+="</g>";
+  }
+  if(d.showLamps)[200,400,600].forEach(function(x){
+    s+='<g><line x1="'+x+'" y1="0" x2="'+x+'" y2="24" stroke="#0f1822" stroke-width="4"/>'
+      +'<polygon points="'+(x-26)+',44 '+(x+26)+',44 '+(x+13)+',24 '+(x-13)+',24" fill="#d95d43" stroke="#0f1822" stroke-width="4"/>'
+      +'<ellipse cx="'+x+'" cy="58" rx="44" ry="13" fill="#f2b33d" opacity="0.16"/></g>';
+  });
+  s+='<polygon points="40,'+wallY+" "+(W-40)+","+wallY+" "+W+","+sceneH+" 0,"+sceneH+'" fill="'+d.floor+'"/>';
+  [-720,-480,-300,-160,-60,60,160,300,480,720].forEach(function(dx){
+    s+='<line x1="'+(400+dx*0.18)+'" y1="'+wallY+'" x2="'+(400+dx)+'" y2="'+sceneH+'" stroke="'+shade(d.floor,0.68)+'" stroke-width="4"/>';
+  });
+  [0.1,0.24,0.42,0.64,0.9].forEach(function(t){
+    var y=wallY+(sceneH-wallY)*t, inset=40*(1-t);
+    s+='<line x1="'+inset+'" y1="'+y+'" x2="'+(W-inset)+'" y2="'+y+'" stroke="'+shade(d.floor,0.76)+'" stroke-width="'+(3+t*4)+'"/>';
+  });
+  s+='<line x1="40" y1="'+wallY+'" x2="'+(W-40)+'" y2="'+wallY+'" stroke="#0f1822" stroke-width="6"/>';
+  shown.forEach(function(p){
+    var pos=posOf(p.m,p.slot);
+    s+='<ellipse cx="'+(pos.x/100*W)+'" cy="'+(pos.y-46)+'" rx="'+(p.slot.widthPct*pos.scale/100*W*0.58)+'" ry="62" fill="#f7f1de" opacity="0.13"/>'
+      +'<ellipse cx="'+(pos.x/100*W)+'" cy="'+(pos.y+8)+'" rx="'+(p.slot.widthPct*pos.scale/100*W*0.52)+'" ry="'+(11+p.slot.row*4)+'" fill="'+GROUP_COLOR[p.m.group]+'" opacity="0.55"/>';
+  });
+  s+="</svg>";
+
+  d.decor.forEach(function(item){
+    var kind=decorKind(item.kind);
+    var isSel=ui.selection&&ui.selection.type==="decor"&&ui.selection.id===item.id;
+    var art='<span style="display:block;'+(item.flip?"transform:scaleX(-1)":"")+'">'+pixelArt(kind.art,kind.label)+"</span>";
+    s+='<div class="decor-item'+(canDrag?" draggable":"")+(isSel?" selected-outline":"")+'" data-drag-type="decor" data-drag-id="'+esc(item.id)+'"'
+      +' style="left:'+item.x+"%;top:"+Math.min(item.y,sceneH-4)+"px;width:"+(kind.widthPct*item.scale)+"%;z-index:"+(5+Math.round(item.y/10))+'">';
+    if(ui.configMode){
+      s+='<button type="button" data-action="select-decor" data-id="'+esc(item.id)+'" aria-label="Декор: '+esc(kind.label.toLowerCase())+'. Выбрать" aria-pressed="'+!!isSel+'">'+art+"</button>";
+    }else s+='<div aria-hidden="true">'+art+"</div>";
+    s+="</div>";
+  });
+
+  shown.forEach(function(p){
+    var m=p.m, disabled=store.disabledMachines.indexOf(m.key)>=0, lw=last[m.key], pos=posOf(m,p.slot);
+    var isSel=ui.selection&&ui.selection.type==="machine"&&ui.selection.id===m.key;
+    var aria=!ui.configMode?("Записать упражнение: "+m.name)
+      :(ui.editorTool==="machines"?((disabled?"Показать":"Скрыть")+" тренажёр "+m.name):("Выбрать тренажёр "+m.name));
+    var sub=ui.configMode
+      ?(ui.editorTool==="machines"?(disabled?"скрыт — вернуть?":"скрыть?"):GROUP_LABEL[m.group].toLowerCase())
+      :(lw?(GROUP_LABEL[m.group].toLowerCase()+" · "+lw.sets+"×"+lw.reps+(lw.weightKg?" · "+lw.weightKg+" кг":"")):GROUP_LABEL[m.group].toLowerCase());
+    s+='<div class="machine'+(ui.configMode?" config":"")+(canDrag?" draggable":"")+(isSel&&ui.configMode?" selected-outline":"")+'"'
+      +' data-drag-type="machine" data-drag-id="'+esc(m.key)+'"'
+      +' style="left:'+pos.x+"%;top:"+pos.y+"px;width:"+(p.slot.widthPct*pos.scale)+"%;z-index:"+(10+Math.round(pos.y/10))+'">';
+    s+='<button type="button" data-action="machine" data-key="'+esc(m.key)+'" aria-label="'+esc(aria)+'"'
+      +(ui.configMode&&ui.editorTool!=="machines"?' aria-pressed="'+!!isSel+'"':"")+">"
+      +'<span class="inner'+(disabled?" disabled-art":"")+'">'+pixelArt(m.art,m.name)
+      +'<span class="tag"><span class="t1"><span class="dot" style="background:'+GROUP_COLOR[m.group]+'"></span>'
+      +esc(GYM_SHORT[m.key]||m.name)+'</span><span class="t2">'+esc(sub)+"</span></span></span></button>";
+    if(ui.configMode&&ui.editorTool==="machines"&&m.customId!==undefined){
+      s+='<button type="button" class="btn del-custom font-pixel" data-action="delete-custom" data-id="'+m.customId+'" aria-label="Удалить упражнение '+esc(m.name)+'">✕</button>';
+    }
+    s+="</div>";
+  });
+
+  if(ui.configMode&&ui.editorTool==="paint"){
+    s+='<div class="paint-overlay" id="paintOverlay" role="application" aria-label="Холст на стене зала: веди пальцем или мышью, чтобы рисовать" style="height:'+(wallY-30)+'px"></div>';
+  }
+  s+="</div>";
+  return s;
+}
+
+function swatchHTML(color,active,label,action,extra){
+  return '<button type="button" class="swatch'+(active?" on":"")+'" style="background:'+color+'" data-action="'+action+'" data-value="'+color+'" '
+    +(extra||"")+' aria-label="'+esc(label)+'" aria-pressed="'+!!active+'"></button>';
+}
+function editorHTML(){
+  var d=design(), machines=allMachines();
+  var selMachine=ui.selection&&ui.selection.type==="machine"
+    ?machines.filter(function(m){return m.key===ui.selection.id;})[0]:null;
+  var selDecor=ui.selection&&ui.selection.type==="decor"
+    ?d.decor.filter(function(x){return x.id===ui.selection.id;})[0]:null;
+  var selSlot=selMachine?placedMachines(machines).filter(function(p){return p.m.key===selMachine.key;})[0].slot:null;
+  var selPos=selMachine?(d.positions[selMachine.key]||{x:selSlot.cx,y:selSlot.floorY,scale:1}):null;
+  var tools=[["move","Двигать"],["colors","Цвета"],["decor","Декор"],["paint","Рисунок"],["machines","Тренажёры"]];
+  var s='<div class="panel editor">';
+  s+='<div class="row" role="group" aria-label="Инструменты редактора зала">'
+    +tools.map(function(t){
+      return '<button type="button" class="btn tool-btn'+(ui.editorTool===t[0]?" on":"")+'" data-action="editor-tool" data-value="'+t[0]+'" aria-pressed="'+(ui.editorTool===t[0])+'">'+t[1]+"</button>";
+    }).join("")
+    +'<span class="tiny dim" style="margin-left:auto" role="status">Сохраняется само</span></div>';
+
+  if(ui.editorTool==="move"){
+    s+='<div style="display:grid;gap:12px"><p class="small dim" style="margin:0">Тяни тренажёр или предмет декора пальцем или мышью — куда поставишь, там и будет стоять. Ближе к низу комнаты — ближе к тебе и крупнее кажется.</p>';
+    if(!selMachine&&!selDecor)s+='<p class="small" style="font-weight:500;margin:0">Нажми на тренажёр или декор в комнате, чтобы изменить его размер.</p>';
+    if(selMachine&&selPos){
+      var dis=store.disabledMachines.indexOf(selMachine.key)>=0;
+      s+='<div class="row"><span style="font-weight:700">'+esc(selMachine.name)+"</span>"
+        +'<button type="button" class="btn tool-btn font-pixel" style="font-size:10px" data-action="machine-scale" data-dir="-1" aria-label="Уменьшить тренажёр '+esc(selMachine.name)+'">МЕНЬШЕ</button>'
+        +'<button type="button" class="btn tool-btn font-pixel" style="font-size:10px" data-action="machine-scale" data-dir="1" aria-label="Увеличить тренажёр '+esc(selMachine.name)+'">БОЛЬШЕ</button>'
+        +'<button type="button" class="btn tool-btn" data-action="machine-home" aria-label="Вернуть тренажёр '+esc(selMachine.name)+' на стандартное место">На своё место</button>'
+        +'<button type="button" class="btn tool-btn" data-action="machine-toggle-sel" aria-label="'+(dis?"Показать":"Скрыть")+" тренажёр "+esc(selMachine.name)+'">'+(dis?"Показать":"Скрыть")+"</button></div>";
+    }
+    if(selDecor){
+      var lbl=decorKind(selDecor.kind).label;
+      s+='<div class="row"><span style="font-weight:700">'+esc(lbl)+"</span>"
+        +'<button type="button" class="btn tool-btn font-pixel" style="font-size:10px" data-action="decor-scale" data-dir="-1" aria-label="Уменьшить декор: '+esc(lbl)+'">МЕНЬШЕ</button>'
+        +'<button type="button" class="btn tool-btn font-pixel" style="font-size:10px" data-action="decor-scale" data-dir="1" aria-label="Увеличить декор: '+esc(lbl)+'">БОЛЬШЕ</button>'
+        +'<button type="button" class="btn tool-btn" data-action="decor-flip" aria-label="Отразить декор: '+esc(lbl)+'">Отразить</button>'
+        +'<button type="button" class="btn tool-btn" style="background:var(--brick);color:#fff" data-action="decor-remove" aria-label="Убрать декор: '+esc(lbl)+'">Убрать</button></div>';
+    }
+    s+="</div>";
+  }
+
+  if(ui.editorTool==="colors"){
+    s+='<div style="display:grid;gap:16px">';
+    s+='<div class="row"><span class="small" style="width:80px;font-weight:700">Стены</span>'
+      +WALL_COLORS.map(function(c){return swatchHTML(c,d.wall===c,"Цвет стен "+c,"design-wall");}).join("")
+      +'<label class="row small" style="font-weight:500">свой<input type="color" id="wallColorInput" aria-label="Свой цвет стен" value="'+d.wall+'"></label></div>';
+    s+='<div class="row"><span class="small" style="width:80px;font-weight:700">Пол</span>'
+      +FLOOR_COLORS.map(function(c){return swatchHTML(c,d.floor===c,"Цвет пола "+c,"design-floor");}).join("")
+      +'<label class="row small" style="font-weight:500">свой<input type="color" id="floorColorInput" aria-label="Свой цвет пола" value="'+d.floor+'"></label></div>';
+    s+='<div style="display:grid;gap:8px"><label class="f" style="max-width:24rem;font-weight:700">Надпись на плакате'
+      +'<input class="input" id="posterTextInput" aria-label="Надпись на плакате" maxlength="24" value="'+esc(d.posterText)+'" placeholder="КАЧАЙСЯ!"></label>'
+      +'<div class="row"><span class="small" style="width:80px;font-weight:700">Плакат</span>'
+      +POSTER_COLORS.map(function(c){return swatchHTML(c,d.posterColor===c,"Цвет плаката "+c,"design-poster");}).join("")
+      +"</div></div>";
+    s+='<div class="row" role="group" aria-label="Что висит и стоит в зале">'
+      +[["showWindow","Окно"],["showMirror","Зеркало"],["showClock","Часы"],["showPoster","Плакат"],["showLamps","Лампы"]].map(function(pair){
+        var on=d[pair[0]];
+        return '<button type="button" class="btn tool-btn" data-action="design-toggle" data-value="'+pair[0]+'" aria-pressed="'+!!on+'"'
+          +' aria-label="'+(on?"Убрать":"Вернуть")+": "+pair[1].toLowerCase()+'"'
+          +' style="'+(on?"background:var(--accent);color:#fff":"color:var(--dim);text-decoration:line-through")+'">'+pair[1]+"</button>";
+      }).join("")+"</div></div>";
+  }
+
+  if(ui.editorTool==="decor"){
+    s+='<div style="display:grid;gap:12px"><p class="small dim" style="margin:0">Жми на предмет — он встанет в зал, а дальше тащи его куда хочешь.'
+      +(d.decor.length?" Сейчас в зале предметов: "+d.decor.length+".":"")+"</p>"
+      +'<div class="decor-grid">'
+      +DECOR_KINDS.map(function(kind){
+        return '<button type="button" class="btn decor-pick" data-action="decor-add" data-value="'+kind.kind+'" aria-label="Добавить в зал: '+esc(kind.label.toLowerCase())+'">'
+          +pixelArt(kind.art,kind.label)+"<span>"+esc(kind.label)+"</span></button>";
+      }).join("")+"</div></div>";
+  }
+
+  if(ui.editorTool==="paint"){
+    s+='<div style="display:grid;gap:12px"><p class="small dim" style="margin:0">Рисуй прямо по стене зала — она наверху комнаты, прокрути вверх и веди пальцем или мышью внутри пунктирной рамки. Граффити останется висеть в твоём зале.</p>'
+      +'<div class="row">'
+      +PAINT_COLORS.map(function(c){return swatchHTML(c,!ui.paintEraser&&ui.paintColor===c,"Цвет краски "+c,"paint-color");}).join("")
+      +'<button type="button" class="btn tool-btn'+(ui.paintEraser?" on":"")+'" data-action="paint-eraser" aria-pressed="'+ui.paintEraser+'" aria-label="Ластик">Ластик</button>'
+      +'<div class="row" role="group" aria-label="Размер кисти">'
+      +[1,2].map(function(size){
+        return '<button type="button" class="btn tool-btn'+(ui.brushSize===size?" on":"")+'" data-action="paint-brush" data-value="'+size+'" aria-pressed="'+(ui.brushSize===size)+'" aria-label="Кисть '+(size===1?"тонкая":"толстая")+'">'+(size===1?"Тонкая":"Толстая")+"</button>";
+      }).join("")+"</div>";
+    if(Object.keys(d.painting).length){
+      s+=ui.confirmClearPaint
+        ?'<button type="button" class="btn tool-btn" style="background:var(--brick);color:#fff" data-action="paint-clear-confirm" aria-label="Подтвердить: стереть весь рисунок со стены">Точно стереть всё?</button>'
+        :'<button type="button" class="btn tool-btn" data-action="paint-clear" aria-label="Стереть весь рисунок со стены">Стереть рисунок</button>';
+    }
+    s+="</div></div>";
+  }
+
+  if(ui.editorTool==="machines"){
+    s+='<div style="display:grid;gap:16px"><p class="small dim" style="margin:0">Жми на тренажёр в комнате, чтобы спрятать или вернуть его. Свои упражнения добавляй здесь — они встанут в зал, и их тоже можно двигать.</p>'
+      +'<form id="customForm" style="display:grid;gap:12px" class="custom-form">'
+      +'<label class="f">Своё упражнение<input class="input" id="customName" aria-label="Название своего упражнения" maxlength="40" value="'+esc(ui.customName)+'" placeholder="Например, отжимания на брусьях"></label>'
+      +'<label class="f">Группа мышц<select class="input" id="customGroup" aria-label="Группа мышц своего упражнения">'
+      +GROUPS.map(function(g){return '<option value="'+g+'"'+(ui.customGroup===g?" selected":"")+">"+GROUP_LABEL[g]+"</option>";}).join("")
+      +"</select></label>"
+      +'<button type="submit" class="btn font-pixel" style="background:var(--accent);color:#fff;padding:10px 16px;font-size:10px;align-self:end">ДОБАВИТЬ</button>'
+      +"</form></div>";
+  }
+
+  s+='<div class="row" style="border-top:2px dashed var(--dim);padding-top:12px">';
+  if(ui.confirmReset){
+    s+='<span class="small" style="font-weight:600">Вернуть стандартный зал? Твой рисунок и декор пропадут.</span>'
+      +'<button type="button" class="btn tool-btn" style="background:var(--brick);color:#fff" data-action="design-reset-confirm" aria-label="Подтвердить: вернуть стандартный зал">Да, стандартный</button>'
+      +'<button type="button" class="btn tool-btn" data-action="design-reset-cancel" aria-label="Отмена сброса зала">Оставить мой</button>';
+  }else{
+    s+='<button type="button" class="link-btn" data-action="design-reset" aria-label="Вернуть стандартный зал">Вернуть стандартный зал</button>';
+  }
+  s+="</div></div>";
+  return s;
+}
+
+/* ---------- log sheet ---------- */
+function stepperHTML(label,field,value,min,max,step,suffix){
+  return '<div class="stepper"><span class="small" style="font-weight:500">'+label+'</span><div class="ctl">'
+    +'<button type="button" class="btn font-pixel" data-action="step" data-field="'+field+'" data-dir="-1" aria-label="Уменьшить: '+label+'">−</button>'
+    +'<input class="input font-pixel" data-step-field="'+field+'" aria-label="'+label+'" type="number" inputmode="decimal" min="'+min+'" max="'+max+'" step="'+step+'" value="'+value+'">'
+    +'<button type="button" class="btn font-pixel" data-action="step" data-field="'+field+'" data-dir="1" aria-label="Увеличить: '+label+'">+</button>'
+    +"</div>"+(suffix?'<span class="tiny dim">'+suffix+"</span>":"")+"</div>";
+}
+function logSheetHTML(){
+  var m=ui.selected;if(!m)return "";
+  var last=lastByMachine()[m.key], d=ui.logDraft;
+  var s='<div class="sheet-backdrop" id="sheetBackdrop"><div class="panel sheet" role="dialog" aria-modal="true" aria-label="Записать: '+esc(m.name)+'">';
+  s+='<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px"><div>'
+    +'<h2 class="font-pixel" style="line-height:1.6">'+esc(m.name)+"</h2>"
+    +'<p class="small dim" style="margin:4px 0 0">Качает: <b style="color:'+GROUP_COLOR[m.group]+'">'+GROUP_LABEL[m.group].toLowerCase()+"</b>"
+    +(m.secondary.length?" + "+m.secondary.map(function(x){return GROUP_LABEL[x.group].toLowerCase();}).join(", "):"")+"</p></div>"
+    +'<div style="width:96px;height:64px;flex-shrink:0">'+pixelArt(m.art,m.name)+"</div></div>";
+  if(last){
+    s+='<p class="last-note">В прошлый раз ('+fmtDate(last.date)+"): <b>"+last.sets+"×"+last.reps+"</b>"
+      +(last.weightKg?" · "+last.weightKg+" кг":"")+". Подставил то же самое — поправь, если надо.</p>";
+  }else{
+    s+='<p class="last-note">Первый раз на этом тренажёре — дальше подходы будут подставляться сами.</p>';
+  }
+  s+='<div class="two" style="margin-top:16px;gap:16px">'
+    +stepperHTML("Подходы","sets",d.sets,1,30,1)
+    +stepperHTML("Повторы","reps",d.reps,1,200,1)
+    +stepperHTML("Вес, кг","weight",d.weight,0,500,2.5,"0 — без веса / свой вес")
+    +'<label class="f">Дата<input class="input" id="logDate" aria-label="Дата тренировки" type="date" value="'+d.date+'" max="'+today+'"></label>'
+    +"</div>";
+  s+='<div style="display:flex;gap:12px;margin-top:20px">'
+    +'<button type="button" class="btn font-pixel" style="flex:1;background:var(--surface2);padding:12px 16px;font-size:11px" data-action="log-cancel">ОТМЕНА</button>'
+    +'<button type="button" class="btn font-pixel" style="flex:2;background:var(--accent);color:#fff;padding:12px 16px;font-size:11px" data-action="log-save">СДЕЛАНО!</button>'
+    +"</div></div></div>";
+  return s;
+}
+
+/* ---------- main render ---------- */
+function render(){
+  today=todayStr();
+  var app=document.getElementById("app");
+  var profile=store.profile;
+  if(!profile){
+    if(!ui.draft)ui.draft={sex:"girl",name:"",heightCm:168,weightKg:62,goal:"gain",skin:SKINS[1],hair:HAIRS[1],hairLength:2};
+    app.innerHTML='<main class="wrap-narrow">'
+      +'<h1 class="font-pixel">СОЗДАЙ СВОЕГО ЧУВАЧКА</h1>'
+      +'<p class="dim" style="margin-top:12px;max-width:36rem;font-size:15px;line-height:1.6">Он будет качаться вместе с тобой: жмёшь на тренажёр в зале, записываешь подходы — и мышцы растут прямо на нём, по группам. Забудешь какую-то группу — он напомнит. Забьёшь на зал — раздуется. Честно, как в жизни, только быстрее видно.</p>'
+      +'<section class="panel" style="margin-top:24px;padding:20px" aria-label="Создание персонажа">'
+      +profileFormHTML(ui.draft,"В ЗАЛ!")+"</section>"
+      +(ui.notice?'<p role="alert" class="notice">'+esc(ui.notice)+"</p>":"")
+      +'<p class="footer-note">Твой чувачок и тренировки хранятся в этом браузере — у каждого свой.</p>'
+      +"</main>";
+    return;
+  }
+  var stats=computeStats(profile,store.workouts,today);
+  var d=design();
+  var charName=(profile.name||"").trim()||(profile.sex==="girl"?"Качиха":"Качок");
+  var forgotten=GROUPS.filter(function(g){return stats.lastAgo[g]===null||stats.lastAgo[g]>=8;})
+    .sort(function(a,b){return (stats.lastAgo[b]==null?999:stats.lastAgo[b])-(stats.lastAgo[a]==null?999:stats.lastAgo[a]);});
+  var mood=ui.pump?"pumped":stats.daysIdle>=5?"sad":stats.trainedToday?"happy":"ok";
+  var speech;
+  if(store.workouts.length===0){
+    speech="Привет! Я "+charName+", пока что дрищ. Жми на любой тренажёр внизу и запиши подходы — я сразу начну расти!";
+  }else if(stats.daysIdle>=5){
+    speech="Брат, мы "+stats.daysIdle+" "+plural(stats.daysIdle,["день","дня","дней"])+" не были в зале… Я уже раздуваюсь, видишь пузо? Пошли качаться, пока я не стал шариком!";
+  }else if(ui.pump){
+    speech="О да! "+GROUP_LABEL[ui.pump.group]+" горит! Так держать!";
+  }else if(forgotten.length&&stats.totalTrainings>=2){
+    var g=forgotten[0], ago=stats.lastAgo[g];
+    var others=forgotten.slice(1,3).map(function(x){return GROUP_LABEL[x].toLowerCase();}).join(", ");
+    speech=ago===null
+      ?"Слушай, мы ни разу не трогали "+GROUP_LABEL[g].toLowerCase()+"! Я хочу, чтобы ты их тоже покачал."+(others?" И ещё в пролёте: "+others+".":"")
+      :GROUP_LABEL[g]+" мы не трогали уже "+ago+" "+plural(ago,["день","дня","дней"])+"! Давай сегодня их."+(others?" И заодно: "+others+".":"");
+  }else if(stats.trainedToday){
+    speech="Сегодня позанимались — я чувствую, как расту. Теперь белок и сон, мышцы растут ночью!";
+  }else{
+    speech="Все группы под присмотром, я в форме. Что качаем сегодня?";
+  }
+  var proteinToday=store.proteinLogs[today]||0;
+  var proteinPct=Math.min(100,Math.round(proteinToday/stats.proteinTarget*100));
+  var deficits=GROUPS.map(function(g){return {g:g,need:Math.max(0,10-Math.round(stats.weeklySets[g]))};})
+    .filter(function(x){return x.need>0;}).sort(function(a,b){return b.need-a.need;});
+
+  var s='<main class="wrap"><div class="layout">';
+  /* scene column */
+  s+='<div class="sticky"><section class="panel scene" aria-label="Твой чувачок в зале" style="background:'+shade(d.wall,0.7)+'">'
+    +'<div class="scene-wall" aria-hidden="true" style="background:repeating-linear-gradient(90deg,'+shade(d.wall,0.7)+" 0 46px,"+shade(d.wall,0.82)+' 46px 92px)"></div>'
+    +'<div class="scene-window" aria-hidden="true"></div>'
+    +'<div class="scene-poster" aria-hidden="true" style="background:'+d.posterColor+'"><span class="font-pixel" style="font-size:9px;line-height:1.7;color:#1d2b3a">'
+    +esc((String(d.posterText||"").trim()||"КАЧАЙСЯ!").toUpperCase())+"</span></div>"
+    +'<div class="scene-decor" aria-hidden="true" style="left:12px;width:80px;height:56px">'+pixelArt(MACHINES[6].art,"")+"</div>"
+    +'<div class="scene-decor" aria-hidden="true" style="right:12px;width:96px;height:64px">'+pixelArt(MACHINES[11].art,"")+"</div>"
+    +'<div class="scene-floor" aria-hidden="true" style="background:repeating-linear-gradient(90deg,'+d.floor+" 0 34px,"+shade(d.floor,0.82)+' 34px 68px)"></div>'
+    +'<div class="speech">'+esc(speech)+"</div>"
+    +'<div class="char-box"><div class="'+(ui.pump?"char-pump":"char-bob")+'">'
+    +characterSVG({sex:profile.sex,skin:profile.skin,hair:profile.hair,hairLength:profile.hairLength,
+        levels:stats.levels,belly:stats.belly,build:stats.build,mood:mood,pumpGroup:ui.pump?ui.pump.group:null})
+    +"</div>"
+    +(ui.pump?'<span class="float-up pump-label font-pixel">'+esc(ui.pump.text)+"</span>":"")
+    +"</div>"
+    +'<div class="name-row"><span class="chip-name font-pixel">'+esc(charName.toUpperCase())+"</span>"
+    +'<span class="chip-size">'+profile.heightCm+" см · "+profile.weightKg+" кг</span></div>"
+    +"</section>";
+  s+='<div class="chips">'
+    +'<div class="panel"><p class="num font-pixel" style="margin:0">'+stats.trainingsWeek+'</p><p class="lbl">тренировок за неделю</p></div>'
+    +'<div class="panel"><p class="num font-pixel" style="margin:0">'+stats.totalTrainings+'</p><p class="lbl">всего тренировок</p></div>'
+    +'<div class="panel"><p class="num font-pixel" style="margin:0'+(stats.daysIdle>=5?";color:var(--brick)":"")+'">'
+    +(store.workouts.length===0?"—":stats.daysIdle===0?"сегодня":stats.daysIdle+" дн.")
+    +'</p><p class="lbl">с последней тренировки</p></div></div>';
+  if(ui.notice)s+='<p role="alert" class="notice">'+esc(ui.notice)+"</p>";
+  s+="</div>";
+
+  /* right column */
+  s+='<div class="col">';
+  s+='<section aria-label="Зал с тренажёрами"><div class="between"><h2 class="font-pixel">ЗАЛ</h2>'
+    +'<button type="button" class="btn font-pixel" data-action="toggle-editor" aria-pressed="'+ui.configMode+'"'
+    +' style="padding:8px 12px;font-size:10px;'+(ui.configMode?"background:var(--amber);color:#1d2b3a":"background:var(--surface)")+'">'
+    +(ui.configMode?"ГОТОВО":"РЕДАКТОР ЗАЛА")+"</button></div>"
+    +'<p class="small dim" style="margin:8px 0 0">'
+    +(ui.configMode
+      ?"Нарисуй свой зал: двигай тренажёры пальцем, крась стены и пол, ставь декор и рисуй прямо по стене. Всё сохраняется само."
+      :"Это твой зал. Жми прямо на тренажёр, на котором занимался, и записывай подходы. А в редакторе зал можно перерисовать под себя.")
+    +"</p>"
+    +'<div id="gymRoomWrap">'+gymRoomHTML()+"</div>"
+    +(ui.configMode?'<div id="editorWrap">'+editorHTML()+"</div>":"")
+    +"</section>";
+
+  /* muscles */
+  s+='<section class="panel section" aria-label="Мышцы по группам"><h2 class="font-pixel">МЫШЦЫ</h2>'
+    +'<p class="small dim" style="margin:8px 0 0">Квадратики — размер мышцы. Полоска — подходы за неделю: для роста нужно примерно 10–20 на группу.</p>'
+    +'<div class="muscle">';
+  GROUPS.forEach(function(g){
+    var filled=Math.round(stats.levels[g]);
+    var weekly=Math.round(stats.weeklySets[g]*10)/10;
+    var ago=stats.lastAgo[g];
+    var isForgotten=store.workouts.length>0&&(ago===null||ago>=8);
+    s+="<div><div class=\"between\" style=\"align-items:baseline\">"
+      +'<span style="font-weight:700"><span style="margin-right:8px;display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:middle;background:'+GROUP_COLOR[g]+'"></span>'
+      +GROUP_LABEL[g]
+      +(isForgotten?'<span class="badge">'+(ago===null?"ни разу!":"забыта "+ago+" дн.")+"</span>":"")
+      +"</span>"
+      +'<span class="tiny dim">'+(ago===null?"не качали":ago===0?"качали сегодня":"качали "+ago+" "+plural(ago,["день","дня","дней"])+" назад")+"</span></div>"
+      +'<div style="margin-top:6px;display:flex;align-items:center;gap:12px">'
+      +'<div class="blocks" aria-label="Размер: '+filled+' из 10">'
+      +Array.from({length:10},function(_,i){
+          return '<span style="background:'+(i<filled?GROUP_COLOR[g]:"transparent")+";opacity:"+(i<filled?1:0.35)+'"></span>';}).join("")
+      +"</div>"
+      +'<div class="bar" aria-label="Подходов за неделю: '+weekly+' из 10"><div style="width:'+Math.min(100,weekly/10*100)+"%;background:"+GROUP_COLOR[g]+'"></div></div>'
+      +'<span class="tiny" style="width:64px;text-align:right;font-weight:600">'+weekly+"/10 подх.</span>"
+      +"</div></div>";
+  });
+  s+="</div>";
+  s+='<div class="plan"><b>План роста:</b> 2–4 тренировки в неделю, каждой группе 10–20 подходов в неделю, вес потихоньку прибавлять. Первые видимые изменения — обычно через 4–8 недель такой рутины, а '
+    +esc(charName)+" покажет их раньше, для мотивации.";
+  if(deficits.length&&store.workouts.length){
+    s+=" На этой неделе не хватает: "+deficits.slice(0,4).map(function(x){
+      return GROUP_LABEL[x.g].toLowerCase()+" — ещё "+x.need+" "+plural(x.need,["подход","подхода","подходов"]);}).join("; ")+".";
+  }
+  if(!deficits.length&&store.workouts.length)s+=" На этой неделе все группы закрыты — красота!";
+  s+="</div></section>";
+
+  /* protein */
+  var breasts=Math.max(1,Math.round(stats.proteinTarget/30));
+  s+='<section class="panel section" aria-label="Белок на день"><div class="between" style="align-items:baseline">'
+    +'<h2 class="font-pixel">БЕЛОК СЕГОДНЯ</h2>'
+    +'<p class="font-pixel" style="font-size:14px;margin:0">'+Math.round(proteinToday)+'<span class="dim">/'+stats.proteinTarget+" г</span></p></div>"
+    +'<div class="protein-bar" role="progressbar" aria-valuenow="'+proteinPct+'" aria-valuemin="0" aria-valuemax="100" aria-label="Белок за сегодня">'
+    +'<div style="width:'+proteinPct+'%"></div></div>'
+    +'<p class="small dim" style="margin:8px 0 0;line-height:1.6">Твоя норма — примерно <b style="color:var(--text)">'+stats.proteinTarget+" г в день</b> ("+stats.proteinPerKg+" г на кг веса"
+    +(profile.goal==="gain"?" для набора мышц":profile.goal==="lose"?" чтобы не терять мышцы при похудении":" для поддержания формы")
+    +"). Это примерно "+breasts+" "+plural(breasts,["куриная грудка","куриные грудки","куриных грудок"])
+    +" — или творог, яйца, рыба, протеин, что любишь. "
+    +(proteinPct>=100?"Норма на сегодня закрыта, мышцы сыты!":"Осталось добрать "+Math.max(0,stats.proteinTarget-Math.round(proteinToday))+" г.")
+    +"</p>"
+    +'<div class="row" style="margin-top:12px">'
+    +[20,30,50].map(function(g){
+        return '<button type="button" class="btn font-pixel" style="background:var(--surface2);padding:8px 12px;font-size:10px" data-action="protein-add" data-value="'+g+'" aria-label="Добавить '+g+' граммов белка">+'+g+" г</button>";}).join("")
+    +'<form id="proteinForm" class="row"><input class="input" id="proteinInput" aria-label="Своё количество белка в граммах" inputmode="numeric" placeholder="граммы" style="width:96px" value="'+esc(ui.proteinInput)+'">'
+    +'<button type="submit" class="btn font-pixel" style="background:var(--accent);color:#fff;padding:8px 12px;font-size:10px">СЪЕЛ</button></form>'
+    +(proteinToday>0?'<button type="button" class="link-btn" data-action="protein-reset">сбросить день</button>':"")
+    +"</div></section>";
+
+  /* history */
+  s+='<section class="panel section" aria-label="История тренировок"><h2 class="font-pixel">ИСТОРИЯ</h2>';
+  if(!store.workouts.length){
+    s+='<p class="small dim" style="margin:12px 0 0">Пока пусто. Первая тренировка ждёт: жми на тренажёр выше — и '+esc(charName)+" начнёт расти.</p>";
+  }else{
+    var byDate={},order=[];
+    store.workouts.forEach(function(w){
+      if(!byDate[w.date]){byDate[w.date]=[];order.push(w.date);}
+      byDate[w.date].push(w);
+    });
+    order.slice(0,14).forEach(function(date){
+      var items=byDate[date];
+      var total=items.reduce(function(sum,w){return sum+w.sets;},0);
+      s+='<div class="hist-day"><p class="small" style="font-weight:700;margin:0;text-transform:capitalize">'
+        +(date===today?"Сегодня":fmtDate(date))
+        +'<span class="dim" style="margin-left:8px;font-weight:400;text-transform:none">'+total+" "+plural(total,["подход","подхода","подходов"])+"</span></p>"
+        +'<ul class="hist-list">'
+        +items.map(function(w){
+            return "<li><span style=\"width:12px;height:12px;flex-shrink:0;border-radius:2px;background:"+(GROUP_COLOR[w.muscleGroup]||"#888")+'"></span>'
+              +'<span class="nm">'+esc(w.machineName)+"</span>"
+              +'<span class="font-pixel" style="font-size:11px">'+w.sets+"×"+w.reps+"</span>"
+              +(w.weightKg?'<span class="dim">'+w.weightKg+" кг</span>":"")
+              +'<button type="button" class="hist-del" data-action="workout-delete" data-id="'+w.id+'" aria-label="Удалить запись '+esc(w.machineName)+" за "+fmtDate(date)+'">✕</button></li>';
+          }).join("")
+        +"</ul></div>";
+    });
+  }
+  s+="</section>";
+
+  /* profile settings */
+  s+='<section class="panel section" aria-label="Настройки чувачка"><div class="between"><h2 class="font-pixel">ЧУВАЧОК</h2>'
+    +'<button type="button" class="btn font-pixel" style="background:var(--surface2);padding:8px 12px;font-size:10px" data-action="toggle-profile" aria-expanded="'+ui.editProfile+'">'
+    +(ui.editProfile?"ЗАКРЫТЬ":"ИЗМЕНИТЬ")+"</button></div>";
+  if(!ui.editProfile){
+    s+='<div style="margin-top:12px;display:grid;gap:16px">'
+      +'<p class="small dim" style="margin:0;line-height:1.6">'+esc(charName)+": "+(profile.sex==="girl"?"девочка":"мальчик")+", "
+      +profile.heightCm+" см, "+profile.weightKg+" кг, волосы — "
+      +((HAIR_LENGTHS[profile.hairLength]||HAIR_LENGTHS[2]).label.toLowerCase())
+      +", цель — "+(profile.goal==="gain"?"набрать мышцы":profile.goal==="lose"?"сжечь жир":"держать форму")+".</p>"
+      +hairPicker(profile.hairLength,"quick-hair-length")
+      +'<div style="display:grid;gap:6px"><span class="small" style="font-weight:500">Вес</span>'
+      +'<div style="display:flex;gap:8px">'
+      +[-5,-1].map(function(dlt){
+          return '<button type="button" class="btn font-pixel" style="background:var(--surface2);padding:0 12px;font-size:10px" data-action="weight-change" data-value="'+dlt+'" aria-label="Уменьшить вес на '+(-dlt)+' кг">'+dlt+"</button>";}).join("")
+      +'<span class="input font-pixel" style="flex:1;display:flex;align-items:center;justify-content:center;font-size:14px" aria-label="Текущий вес '+profile.weightKg+' килограммов">'+profile.weightKg+" кг</span>"
+      +[1,5].map(function(dlt){
+          return '<button type="button" class="btn font-pixel" style="background:var(--surface2);padding:0 12px;font-size:10px" data-action="weight-change" data-value="'+dlt+'" aria-label="Увеличить вес на '+dlt+' кг">+'+dlt+"</button>";}).join("")
+      +"</div>"
+      +'<p class="dim" style="font-size:13px;margin:0">Вес меняется — чувачок толстеет или худеет, а норма белка пересчитывается: сейчас <b style="color:var(--text)">≈'+stats.proteinTarget+" г/день</b>.</p>"
+      +"</div></div>";
+  }else{
+    s+='<div style="margin-top:16px">'+profileFormHTML(ui.draft,"СОХРАНИТЬ")+"</div>";
+  }
+  s+="</section>";
+  s+="</div></div>";
+  s+='<p class="footer-note">Твой чувачок и тренировки хранятся в этом браузере — у каждого свой.</p>';
+  s+="</main>"+logSheetHTML();
+  app.innerHTML=s;
+}
+function renderRoomOnly(){
+  var wrap=document.getElementById("gymRoomWrap");
+  if(wrap)wrap.innerHTML=gymRoomHTML();
+}
+function renderEditorOnly(){
+  var wrap=document.getElementById("editorWrap");
+  if(wrap)wrap.innerHTML=editorHTML();
+}
+
+/* ---------- actions ---------- */
+function patchDesign(fn){
+  var d=design();fn(d);store.design=d;saveStore();
+}
+function saveProfileDraft(){
+  var d=ui.draft;
+  var nameEl=document.getElementById("draftName");
+  var hEl=document.getElementById("draftHeight");
+  var wEl=document.getElementById("draftWeight");
+  if(nameEl)d.name=nameEl.value;
+  if(hEl)d.heightCm=Number(hEl.value);
+  if(wEl)d.weightKg=Number(wEl.value);
+  if(!(d.heightCm>=100&&d.heightCm<=230)){ui.draftErr="Рост — от 100 до 230 см.";render();return;}
+  if(!(d.weightKg>=30&&d.weightKg<=250)){ui.draftErr="Вес — от 30 до 250 кг.";render();return;}
+  ui.draftErr="";
+  var created=store.profile?store.profile.createdAt:new Date().toISOString();
+  store.profile={sex:d.sex,name:String(d.name||"").trim().slice(0,24),heightCm:d.heightCm,weightKg:d.weightKg,
+    goal:d.goal,skin:d.skin,hair:d.hair,hairLength:d.hairLength,createdAt:created};
+  saveStore();
+  ui.editProfile=false;ui.draft=null;ui.notice="";
+  render();
+}
+function openLog(machine){
+  var last=lastByMachine()[machine.key];
+  ui.selected=machine;
+  ui.logDraft={sets:last?last.sets:4,reps:last?last.reps:10,weight:last&&last.weightKg?last.weightKg:0,date:today};
+  render();
+}
+var suppressClickUntil=0;
+
+document.addEventListener("click",function(e){
+  if(Date.now()<suppressClickUntil)return;
+  var btn=e.target.closest("[data-action]");
+  if(!btn)return;
+  var action=btn.getAttribute("data-action"), value=btn.getAttribute("data-value");
+  var profile=store.profile;
+
+  if(action==="draft-sex"){ui.draft.sex=value;render();}
+  else if(action==="draft-goal"){ui.draft.goal=value;render();}
+  else if(action==="draft-color"){ui.draft[btn.getAttribute("data-kind")]=value;render();}
+  else if(action==="draft-hair-length"){ui.draft.hairLength=Number(value);render();}
+  else if(action==="draft-save"){saveProfileDraft();}
+  else if(action==="toggle-profile"){
+    ui.editProfile=!ui.editProfile;ui.draftErr="";
+    ui.draft=ui.editProfile?{sex:profile.sex,name:profile.name,heightCm:profile.heightCm,weightKg:profile.weightKg,
+      goal:profile.goal,skin:profile.skin,hair:profile.hair,hairLength:profile.hairLength}:null;
+    render();
+  }
+  else if(action==="quick-hair-length"){profile.hairLength=Number(value);saveStore();render();}
+  else if(action==="weight-change"){
+    profile.weightKg=Math.min(250,Math.max(30,Math.round((profile.weightKg+Number(value))*10)/10));
+    saveStore();render();
+  }
+  else if(action==="toggle-editor"){
+    ui.configMode=!ui.configMode;ui.selection=null;ui.confirmReset=false;render();
+  }
+  else if(action==="machine"){
+    var key=btn.getAttribute("data-key");
+    var machine=allMachines().filter(function(m){return m.key===key;})[0];
+    if(!machine)return;
+    if(!ui.configMode)openLog(machine);
+    else if(ui.editorTool==="machines"){
+      var i=store.disabledMachines.indexOf(key);
+      if(i>=0)store.disabledMachines.splice(i,1);else store.disabledMachines.push(key);
+      saveStore();render();
+    }else{ui.selection={type:"machine",id:key};renderRoomOnly();renderEditorOnly();}
+  }
+  else if(action==="select-decor"){
+    ui.selection={type:"decor",id:btn.getAttribute("data-id")};renderRoomOnly();renderEditorOnly();
+  }
+  else if(action==="delete-custom"){
+    var cid=Number(btn.getAttribute("data-id"));
+    store.customExercises=store.customExercises.filter(function(c){return c.id!==cid;});
+    store.disabledMachines=store.disabledMachines.filter(function(k){return k!=="custom-"+cid;});
+    saveStore();render();
+  }
+  else if(action==="editor-tool"){ui.editorTool=value;ui.confirmClearPaint=false;render();}
+  else if(action==="machine-scale"&&ui.selection){
+    var dir=Number(btn.getAttribute("data-dir")), mid=ui.selection.id;
+    patchDesign(function(d){
+      var slot=placedMachines(allMachines()).filter(function(p){return p.m.key===mid;})[0].slot;
+      var cur=d.positions[mid]||{x:slot.cx,y:slot.floorY,scale:1};
+      cur.scale=dir>0?Math.min(1.6,Math.round((cur.scale+0.1)*10)/10):Math.max(0.6,Math.round((cur.scale-0.1)*10)/10);
+      d.positions[mid]=cur;
+    });
+    renderRoomOnly();
+  }
+  else if(action==="machine-home"&&ui.selection){
+    var hid=ui.selection.id;
+    patchDesign(function(d){delete d.positions[hid];});
+    renderRoomOnly();
+  }
+  else if(action==="machine-toggle-sel"&&ui.selection){
+    var tid=ui.selection.id, ti=store.disabledMachines.indexOf(tid);
+    if(ti>=0)store.disabledMachines.splice(ti,1);else store.disabledMachines.push(tid);
+    saveStore();render();
+  }
+  else if(action==="decor-scale"&&ui.selection){
+    var ddir=Number(btn.getAttribute("data-dir")), did=ui.selection.id;
+    patchDesign(function(d){
+      d.decor=d.decor.map(function(it){
+        if(it.id!==did)return it;
+        it.scale=ddir>0?Math.min(2.2,Math.round((it.scale+0.15)*100)/100):Math.max(0.5,Math.round((it.scale-0.15)*100)/100);
+        return it;
+      });
+    });
+    renderRoomOnly();
+  }
+  else if(action==="decor-flip"&&ui.selection){
+    var fid=ui.selection.id;
+    patchDesign(function(d){d.decor.forEach(function(it){if(it.id===fid)it.flip=!it.flip;});});
+    renderRoomOnly();
+  }
+  else if(action==="decor-remove"&&ui.selection){
+    var rid=ui.selection.id;
+    patchDesign(function(d){d.decor=d.decor.filter(function(it){return it.id!==rid;});});
+    ui.selection=null;render();
+  }
+  else if(action==="design-wall"){patchDesign(function(d){d.wall=value;});render();}
+  else if(action==="design-floor"){patchDesign(function(d){d.floor=value;});render();}
+  else if(action==="design-poster"){patchDesign(function(d){d.posterColor=value;});render();}
+  else if(action==="design-toggle"){patchDesign(function(d){d[value]=!d[value];});render();}
+  else if(action==="decor-add"){
+    var d0=design();
+    if(d0.decor.length>=40){ui.notice="В зале уже 40 предметов декора — сначала убери что-нибудь лишнее.";render();return;}
+    ui.notice="";
+    var id="d"+Date.now(), n=d0.decor.length;
+    patchDesign(function(d){
+      d.decor.push({id:id,kind:value,x:18+(n%4)*20+Math.floor(n/4)*6,y:600,scale:1,flip:false});
+    });
+    ui.selection={type:"decor",id:id};ui.editorTool="move";render();
+  }
+  else if(action==="paint-color"){ui.paintColor=value;ui.paintEraser=false;renderEditorOnly();}
+  else if(action==="paint-eraser"){ui.paintEraser=!ui.paintEraser;renderEditorOnly();}
+  else if(action==="paint-brush"){ui.brushSize=Number(value);renderEditorOnly();}
+  else if(action==="paint-clear"){ui.confirmClearPaint=true;renderEditorOnly();}
+  else if(action==="paint-clear-confirm"){
+    patchDesign(function(d){d.painting={};});
+    ui.confirmClearPaint=false;render();
+  }
+  else if(action==="design-reset"){ui.confirmReset=true;renderEditorOnly();}
+  else if(action==="design-reset-cancel"){ui.confirmReset=false;renderEditorOnly();}
+  else if(action==="design-reset-confirm"){
+    store.design=JSON.parse(JSON.stringify(DEFAULT_DESIGN));saveStore();
+    ui.selection=null;ui.confirmReset=false;render();
+  }
+  else if(action==="protein-add"){
+    store.proteinLogs[today]=(store.proteinLogs[today]||0)+Number(value);
+    saveStore();render();
+  }
+  else if(action==="protein-reset"){delete store.proteinLogs[today];saveStore();render();}
+  else if(action==="workout-delete"){
+    var wid=Number(btn.getAttribute("data-id"));
+    store.workouts=store.workouts.filter(function(w){return w.id!==wid;});
+    saveStore();render();
+  }
+  else if(action==="step"){
+    var field=btn.getAttribute("data-field"), sdir=Number(btn.getAttribute("data-dir"));
+    var conf={sets:[1,30,1],reps:[1,200,1],weight:[0,500,2.5]}[field];
+    var v=ui.logDraft[field]+sdir*conf[2];
+    ui.logDraft[field]=Math.min(conf[1],Math.max(conf[0],Math.round(v*10)/10));
+    render();
+  }
+  else if(action==="log-cancel"){ui.selected=null;ui.logDraft=null;render();}
+  else if(action==="log-save"){
+    var m=ui.selected, ld=ui.logDraft;
+    var dateEl=document.getElementById("logDate");
+    if(dateEl&&dateEl.value)ld.date=dateEl.value;
+    store.workouts.unshift({id:store.nextId++,machineKey:m.key,machineName:m.name,muscleGroup:m.group,
+      secondaryGroups:m.secondary,sets:ld.sets,reps:ld.reps,
+      weightKg:ld.weight>0?ld.weight:null,date:ld.date});
+    store.workouts.sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id;});
+    saveStore();
+    ui.selected=null;ui.logDraft=null;
+    ui.pump={group:m.group,text:"+"+GROUP_LABEL[m.group].toLowerCase()+"!"};
+    render();
+    window.setTimeout(function(){ui.pump=null;render();},2600);
+  }
+});
+
+document.addEventListener("input",function(e){
+  var t=e.target;
+  if(t.id==="draftName"&&ui.draft)ui.draft.name=t.value;
+  else if(t.id==="draftHeight"&&ui.draft){ui.draft.heightCm=Number(t.value);refreshDraftPreview();}
+  else if(t.id==="draftWeight"&&ui.draft){
+    ui.draft.weightKg=Number(t.value);
+    var range=document.getElementById("draftWeightRange");
+    if(range)range.value=Math.min(130,Math.max(35,ui.draft.weightKg||35));
+    refreshDraftPreview();
+  }
+  else if(t.id==="draftWeightRange"&&ui.draft){
+    ui.draft.weightKg=Number(t.value);
+    var wEl=document.getElementById("draftWeight");
+    if(wEl)wEl.value=ui.draft.weightKg;
+    refreshDraftPreview();
+  }
+  else if(t.id==="posterTextInput"){
+    patchDesign(function(d){d.posterText=t.value.slice(0,24);});
+    renderRoomOnly();
+  }
+  else if(t.id==="wallColorInput"){patchDesign(function(d){d.wall=t.value;});renderRoomOnly();}
+  else if(t.id==="floorColorInput"){patchDesign(function(d){d.floor=t.value;});renderRoomOnly();}
+  else if(t.id==="customName")ui.customName=t.value;
+  else if(t.id==="proteinInput")ui.proteinInput=t.value;
+  else if(t.getAttribute&&t.getAttribute("data-step-field")&&ui.logDraft){
+    var field=t.getAttribute("data-step-field");
+    var conf={sets:[1,30],reps:[1,200],weight:[0,500]}[field];
+    ui.logDraft[field]=Math.min(conf[1],Math.max(conf[0],Number(t.value)||conf[0]));
+  }
+  else if(t.id==="logDate"&&ui.logDraft)ui.logDraft.date=t.value||today;
+});
+document.addEventListener("change",function(e){
+  if(e.target.id==="customGroup")ui.customGroup=e.target.value;
+  if(e.target.id==="wallColorInput"||e.target.id==="floorColorInput")render();
+});
+document.addEventListener("submit",function(e){
+  e.preventDefault();
+  if(e.target.id==="proteinForm"){
+    var v=Number(ui.proteinInput);
+    if(!(v>=1&&v<=300)){ui.notice="Белок — от 1 до 300 граммов за раз.";render();return;}
+    ui.notice="";ui.proteinInput="";
+    store.proteinLogs[today]=(store.proteinLogs[today]||0)+v;
+    saveStore();render();
+  }else if(e.target.id==="customForm"){
+    var name=ui.customName.trim();
+    if(!name){ui.notice="Напиши название своего упражнения.";render();return;}
+    ui.notice="";ui.customName="";
+    store.customExercises.push({id:store.nextId++,name:name.slice(0,40),muscleGroup:ui.customGroup});
+    saveStore();render();
+  }
+});
+document.addEventListener("click",function(e){
+  if(e.target.id==="sheetBackdrop"){ui.selected=null;ui.logDraft=null;render();}
+});
+
+/* drag machines / decor in the editor */
+var drag=null;
+document.addEventListener("pointerdown",function(e){
+  if(!ui.configMode||ui.editorTool!=="move")return;
+  var el=e.target.closest("[data-drag-type]");
+  if(!el)return;
+  var room=document.getElementById("gymRoom");
+  if(!room)return;
+  var type=el.getAttribute("data-drag-type"), id=el.getAttribute("data-drag-id");
+  var d=design(), startX, startY;
+  if(type==="machine"){
+    var slot=placedMachines(allMachines()).filter(function(p){return p.m.key===id;})[0].slot;
+    var pos=d.positions[id]||{x:slot.cx,y:slot.floorY,scale:1};
+    startX=pos.x;startY=pos.y;
+  }else{
+    var item=d.decor.filter(function(x){return x.id===id;})[0];
+    if(!item)return;
+    startX=item.x;startY=item.y;
+  }
+  ui.selection={type:type,id:id};
+  drag={type:type,id:id,el:el,pointerId:e.pointerId,
+    startClientX:e.clientX,startClientY:e.clientY,startX:startX,startY:startY,moved:false,
+    roomW:room.getBoundingClientRect().width,sceneH:room.offsetHeight};
+});
+document.addEventListener("pointermove",function(e){
+  if(!drag||e.pointerId!==drag.pointerId)return;
+  var dx=e.clientX-drag.startClientX, dy=e.clientY-drag.startClientY;
+  if(Math.abs(dx)+Math.abs(dy)>5)drag.moved=true;
+  if(!drag.moved)return;
+  var x=Math.min(96,Math.max(4,drag.startX+dx/drag.roomW*100));
+  var y=Math.min(drag.sceneH-6,Math.max(120,drag.startY+dy));
+  drag.x=x;drag.y=y;
+  drag.el.style.left=x+"%";
+  drag.el.style.top=y+"px";
+  drag.el.style.zIndex=(drag.type==="machine"?10:5)+Math.round(y/10);
+});
+function endDrag(e){
+  if(!drag||e.pointerId!==drag.pointerId)return;
+  var finished=drag;drag=null;
+  if(finished.moved){
+    suppressClickUntil=Date.now()+350;
+    patchDesign(function(d){
+      if(finished.type==="machine"){
+        var slot=placedMachines(allMachines()).filter(function(p){return p.m.key===finished.id;})[0].slot;
+        var cur=d.positions[finished.id]||{x:slot.cx,y:slot.floorY,scale:1};
+        cur.x=finished.x;cur.y=finished.y;
+        d.positions[finished.id]=cur;
+      }else{
+        d.decor.forEach(function(it){if(it.id===finished.id){it.x=finished.x;it.y=finished.y;}});
+      }
+    });
+    renderRoomOnly();renderEditorOnly();
+  }else{
+    renderRoomOnly();renderEditorOnly();
+  }
+}
+document.addEventListener("pointerup",endDrag);
+document.addEventListener("pointercancel",endDrag);
+
+/* paint on the back wall */
+var painting=false;
+function paintAt(e){
+  var overlay=document.getElementById("paintOverlay");
+  if(!overlay)return;
+  var box=overlay.getBoundingClientRect();
+  var col=Math.floor((e.clientX-box.left)/box.width*PAINT_COLS);
+  var row=Math.floor((e.clientY-box.top)/box.height*PAINT_ROWS);
+  var d=design(), changed=false;
+  for(var dy=0;dy<ui.brushSize;dy++)for(var dx=0;dx<ui.brushSize;dx++){
+    var c=col+dx,r=row+dy;
+    if(c<0||c>=PAINT_COLS||r<0||r>=PAINT_ROWS)continue;
+    var idx=r*PAINT_COLS+c;
+    if(ui.paintEraser){if(d.painting[idx]){delete d.painting[idx];changed=true;}}
+    else if(d.painting[idx]!==ui.paintColor){d.painting[idx]=ui.paintColor;changed=true;}
+    /* live feedback without re-rendering (keeps pointer capture) */
+    var layer=document.getElementById("paintLayer");
+    if(layer){
+      var rect=document.getElementById("paint-"+idx);
+      if(ui.paintEraser){if(rect)rect.remove();}
+      else{
+        if(!rect){
+          rect=document.createElementNS("http://www.w3.org/2000/svg","rect");
+          rect.setAttribute("id","paint-"+idx);
+          rect.setAttribute("x",40+c*(720/PAINT_COLS));
+          rect.setAttribute("y",30+r*(185/PAINT_ROWS));
+          rect.setAttribute("width",720/PAINT_COLS+0.5);
+          rect.setAttribute("height",185/PAINT_ROWS+0.5);
+          layer.appendChild(rect);
+        }
+        rect.setAttribute("fill",ui.paintColor);
+      }
+    }
+  }
+  if(changed){store.design=d;}
+}
+document.addEventListener("pointerdown",function(e){
+  if(e.target.id!=="paintOverlay")return;
+  painting=true;
+  try{e.target.setPointerCapture(e.pointerId);}catch(err){}
+  paintAt(e);
+});
+document.addEventListener("pointermove",function(e){
+  if(painting&&(e.buttons&1))paintAt(e);
+});
+function endPaint(){
+  if(!painting)return;
+  painting=false;
+  saveStore();
+  renderEditorOnly();
+}
+document.addEventListener("pointerup",endPaint);
+document.addEventListener("pointercancel",endPaint);
+
+loadStore();
+render();
+</script>
+</body>
+</html>
