@@ -261,7 +261,7 @@ function characterSVG(p){
   if(p.sex==="boy")R(cx-hipW/2,96,hipW,5,shade(bottomColor,0.75));
   if(hl>=1)R(headX0-strandW+2,4,headW+strandW*2-4,strandLen*0.82,shade(p.hair,0.8));
   [-1,1].forEach(function(side){
-    var shoulderX=cx+side*(torsoW/2)-(side<0?delt-4:-4);
+    var shoulderX=side<0?cx-torsoW/2-delt+5:cx+torsoW/2-5;
     R(shoulderX,50,delt,delt*0.95,p.skin,glow("shoulders"));
     R(shoulderX,50,delt,6,topColor);
     var armX=side<0?shoulderX+1:shoulderX+delt-armW-1;
@@ -356,7 +356,7 @@ function computeStats(profile,workouts,today){
 
 /* ---------- storage (localStorage of this browser) ---------- */
 var LS_KEY="pixel-gym-v1";
-var store={profile:null,workouts:[],customExercises:[],disabledMachines:[],proteinLogs:{},calorieLogs:{},design:null,nextId:1};
+var store={profile:null,workouts:[],customExercises:[],disabledMachines:[],proteinLogs:{},calorieLogs:{},showProtein:true,showCalories:true,design:null,nextId:1};
 function loadStore(){
   try{
     var raw=window.localStorage.getItem(LS_KEY);
@@ -367,6 +367,8 @@ function loadStore(){
   if(!Array.isArray(store.disabledMachines))store.disabledMachines=[];
   if(!store.proteinLogs||typeof store.proteinLogs!=="object")store.proteinLogs={};
   if(!store.calorieLogs||typeof store.calorieLogs!=="object")store.calorieLogs={};
+  if(store.showProtein===undefined)store.showProtein=true;
+  if(store.showCalories===undefined)store.showCalories=true;
   if(!store.nextId)store.nextId=1;
 }
 function saveStore(){
@@ -396,7 +398,7 @@ function lastByMachine(){
 var ui={configMode:false,editorTool:"move",selection:null,editProfile:false,notice:"",
   pump:null,selected:null,logDraft:null,draft:null,draftErr:"",
   paintColor:"#f2b33d",paintEraser:false,brushSize:1,confirmReset:false,confirmClearPaint:false,
-  customName:"",customGroup:"chest",proteinInput:"",calorieInput:""};
+  customName:"",customGroup:"chest",proteinInput:"",calorieInput:"",chartMetric:"protein",chartDays:7};
 var today=todayStr();
 
 function hairPicker(value,action){
@@ -818,8 +820,8 @@ function render(){
     +(ui.pump?'<span class="float-up pump-label font-pixel">'+esc(ui.pump.text)+"</span>":"")
     +"</div>"
     +'<div class="name-row"><span class="chip-name font-pixel">'+esc(charName.toUpperCase())+"</span>"
-    +'<span class="chip-size">'+profile.heightCm+" см · "+profile.weightKg+" кг</span>'
-    +'<button type="button" class="btn" data-action="toggle-profile" aria-label="Редактор чувачка" title="Редактор" style="padding:4px 8px;font-size:14px;line-height:1">✏️</button></div>"
+    +'<span class="chip-size">'+profile.heightCm+" см · "+profile.weightKg+" кг</span>"
+    +'<button type="button" class="btn" data-action="toggle-profile" aria-label="Редактор чувачка" title="Редактор" style="padding:4px 8px;font-size:14px;line-height:1">✏️</button></div>'
     +"</section>";
   s+='<div class="chips">'
     +'<div class="panel"><p class="num font-pixel" style="margin:0">'+stats.trainingsWeek+'</p><p class="lbl">тренировок за неделю</p></div>'
@@ -881,8 +883,9 @@ function render(){
 
   /* protein */
   var breasts=Math.max(1,Math.round(stats.proteinTarget/30));
-  s+='<section class="panel section" aria-label="Белок на день"><div class="between" style="align-items:baseline">'
-    +'<h2 class="font-pixel">БЕЛОК СЕГОДНЯ</h2>'
+  s+='<section class="panel section" aria-label="Белок и калории">'
+    +(store.showProtein?'<div><div class="between" style="align-items:baseline">'
+    +'<h2 class="font-pixel">БЕЛОК СЕГОДНЯ <button type="button" class="link-btn" data-action="toggle-protein" aria-label="Закрыть счётчик белка">✕</button></h2>'
     +'<p class="font-pixel" style="font-size:14px;margin:0">'+Math.round(proteinToday)+'<span class="dim">/'+stats.proteinTarget+" г</span></p></div>"
     +'<div class="protein-bar" role="progressbar" aria-valuenow="'+proteinPct+'" aria-valuemin="0" aria-valuemax="100" aria-label="Белок за сегодня">'
     +'<div style="width:'+proteinPct+'%"></div></div>'
@@ -898,8 +901,8 @@ function render(){
     +'<form id="proteinForm" class="row"><input class="input" id="proteinInput" aria-label="Своё количество белка в граммах" inputmode="numeric" placeholder="граммы" style="width:96px" value="'+esc(ui.proteinInput)+'">'
     +'<button type="submit" class="btn font-pixel" style="background:var(--accent);color:#fff;padding:8px 12px;font-size:10px">СЪЕЛ</button></form>'
     +(proteinToday>0?'<button type="button" class="link-btn" data-action="protein-reset">сбросить день</button>':"")
-    +"</div>"
-    +'<div style="margin-top:18px;border-top:2px dashed var(--border);padding-top:14px"><div class="between" style="align-items:baseline"><h2 class="font-pixel">КАЛОРИИ СЕГОДНЯ</h2>'
+    +"</div></div>":"")
+    +(store.showCalories?'<div style="margin-top:18px;border-top:2px dashed var(--border);padding-top:14px"><div class="between" style="align-items:baseline"><h2 class="font-pixel">КАЛОРИИ СЕГОДНЯ <button type="button" class="link-btn" data-action="toggle-calories" aria-label="Закрыть счётчик калорий">✕</button></h2>'
     +'<p class="font-pixel" style="font-size:14px;margin:0">'+Math.round(caloriesToday)+'<span class="dim">/'+stats.calorieTarget+" ккал</span></p></div>"
     +'<div class="protein-bar" role="progressbar" aria-valuenow="'+caloriePct+'" aria-valuemin="0" aria-valuemax="100" aria-label="Калории за сегодня"><div style="width:'+caloriePct+'%;background:var(--accent)"></div></div>'
     +'<p class="small dim" style="margin:8px 0 0;line-height:1.6">Твоя норма — примерно <b style="color:var(--text)">'+stats.calorieTarget+" ккал в день</b> "
@@ -911,7 +914,28 @@ function render(){
     +'<form id="calorieForm" class="row"><input class="input" id="calorieInput" aria-label="Своё количество калорий" inputmode="numeric" placeholder="ккал" style="width:96px" value="'+esc(ui.calorieInput)+'">'
     +'<button type="submit" class="btn font-pixel" style="background:var(--accent);color:#fff;padding:8px 12px;font-size:10px">СЪЕЛ</button></form>'
     +(caloriesToday>0?'<button type="button" class="link-btn" data-action="calorie-reset">сбросить день</button>':"")
-    +"</div></div></section>";
+    +"</div></div>":"")
+    +((!store.showProtein||!store.showCalories)?'<div class="row" style="margin-top:12px">'
+      +(!store.showProtein?'<button type="button" class="link-btn" data-action="toggle-protein">показать белок</button>':"")
+      +(!store.showCalories?'<button type="button" class="link-btn" data-action="toggle-calories">показать калории</button>':"")
+      +"</div>":"")
+    +"</section>";
+
+  /* chart */
+  (function(){
+    var days=[],i;
+    for(i=ui.chartDays-1;i>=0;i--){var dt=new Date();dt.setDate(dt.getDate()-i);days.push(dt.toISOString().slice(0,10));}
+    var vals=days.map(function(d){return ui.chartMetric==="protein"?(store.proteinLogs[d]||0):ui.chartMetric==="calories"?(store.calorieLogs[d]||0):store.workouts.filter(function(w){return w.date===d;}).reduce(function(a,w){return a+w.sets;},0);});
+    var max=Math.max.apply(null,vals.concat([1]));
+    s+='<section class="panel section" aria-label="Графики"><div class="between"><h2 class="font-pixel">ГРАФИКИ</h2>'
+      +'<div class="row">'
+      +[["protein","Белок"],["calories","Калории"],["workouts","Тренировки"]].map(function(m){return '<button type="button" class="btn font-pixel" style="padding:6px 10px;font-size:9px;'+(ui.chartMetric===m[0]?"background:var(--amber);color:#1d2b3a":"background:var(--surface2)")+'" data-action="chart-metric" data-value="'+m[0]+'">'+m[1]+"</button>";}).join("")
+      +[7,14,30].map(function(n){return '<button type="button" class="btn font-pixel" style="padding:6px 10px;font-size:9px;'+(ui.chartDays===n?"background:var(--amber);color:#1d2b3a":"background:var(--surface2)")+'" data-action="chart-days" data-value="'+n+'">'+n+" дн.</button>";}).join("")
+      +"</div></div>"
+      +'<div style="display:flex;align-items:flex-end;gap:4px;height:110px;margin-top:14px">'
+      +days.map(function(d,idx){var h=Math.max(3,Math.round(vals[idx]/max*90));return '<div style="flex:1;text-align:center"><div class="tiny dim">'+vals[idx]+'</div><div style="height:'+h+'px;background:var(--accent);border:2px solid var(--border)"></div><div class="tiny dim">'+d.slice(8,10)+"."+d.slice(5,7)+"</div></div>";}).join("")
+      +"</div></section>";
+  })();
 
   /* history */
   s+='<section class="panel section" aria-label="История тренировок"><h2 class="font-pixel">ИСТОРИЯ</h2>';
@@ -939,6 +963,18 @@ function render(){
           }).join("")
         +"</ul></div>";
     });
+  }
+  var foodDays={};
+  Object.keys(store.proteinLogs).forEach(function(d){foodDays[d]=1;});
+  Object.keys(store.calorieLogs).forEach(function(d){foodDays[d]=1;});
+  var foodOrder=Object.keys(foodDays).sort().reverse().slice(0,14);
+  if(foodOrder.length){
+    s+='<h3 class="font-pixel" style="margin:16px 0 0;font-size:11px">БЕЛОК И КАЛОРИИ ПО ДНЯМ</h3><ul class="hist-list">';
+    foodOrder.forEach(function(d){
+      s+="<li><span class=\"nm\">"+(d===today?"Сегодня":fmtDate(d))+"</span>"
+        +'<span class="small dim">белок '+(store.proteinLogs[d]||0)+" г · калории "+(store.calorieLogs[d]||0)+" ккал</span></li>";
+    });
+    s+="</ul>";
   }
   s+="</section>";
 
@@ -1132,6 +1168,10 @@ document.addEventListener("click",function(e){
   }
   else if(action==="protein-reset"){delete store.proteinLogs[today];saveStore();render();}
   else if(action==="calorie-add"){store.calorieLogs[today]=(store.calorieLogs[today]||0)+Number(value);saveStore();render();}
+  else if(action==="chart-metric"){ui.chartMetric=value;render();}
+  else if(action==="chart-days"){ui.chartDays=Number(value);render();}
+  else if(action==="toggle-protein"){store.showProtein=!store.showProtein;saveStore();render();}
+  else if(action==="toggle-calories"){store.showCalories=!store.showCalories;saveStore();render();}
   else if(action==="calorie-reset"){delete store.calorieLogs[today];saveStore();render();}
   else if(action==="workout-delete"){
     var wid=Number(btn.getAttribute("data-id"));
